@@ -359,12 +359,16 @@ func _tree(pos: Vector3) -> void:
 func _build_market_panel() -> void:
 	market_panel = PanelContainer.new()
 	market_panel.position = Vector2(18, 160)
-	market_panel.custom_minimum_size = Vector2(330, 260)
+	market_panel.custom_minimum_size = Vector2(350, 340)
 	market_panel.visible = false
 	hud.add_child(market_panel)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(330, 330)
+	market_panel.add_child(scroll)
 	var layout := VBoxContainer.new()
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.add_theme_constant_override("separation", 7)
-	market_panel.add_child(layout)
+	scroll.add_child(layout)
 	market_text = _new_label("")
 	market_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(market_text)
