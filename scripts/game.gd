@@ -1,0 +1,294 @@
+extends Node3D
+
+# MA3 KENYA - early 3D arcade-driving prototype.
+# All meshes are procedural placeholders; replace with original/licensed art for release.
+
+const ROAD_END := -90.0
+const LANES := [-3.0, 0.0, 3.0]
+const BASE_SPEED := 23.0
+const MAX_SPEED := 42.0
+
+var rng := RandomNumberGenerator.new()
+var player: Node3D
+var camera: Camera3D
+var hud: CanvasLayer
+var score_label: Label
+var coin_label: Label
+var speed_label: Label
+var message_label: Label
+var objects: Array[Node3D] = []
+var distance := 0.0
+var coins := 0
+var speed := BASE_SPEED
+var steer := 0.0
+var spawn_timer := 0.8
+var game_over := false
+
+func _ready() -> void:
+	rng.randomize()
+	_build_environment()
+	_build_roadside()
+	_build_player()
+	_build_camera()
+	_build_hud()
+
+func _process(delta: float) -> void:
+	if game_over:
+		return
+	var throttle := Input.get_action_strength("accelerate")
+	var braking := Input.get_action_strength("brake")
+	speed = clampf(speed + throttle * 18.0 * delta - braking * 25.0 * delta, 8.0, MAX_SPEED)
+	if throttle == 0.0 and braking == 0.0:
+		speed = move_toward(speed, BASE_SPEED, 3.0 * delta)
+
+	var direction := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+	steer = direction if absf(direction) > 0.1 else steer
+	if absf(direction) < 0.1:
+		steer = move_toward(steer, 0.0, delta * 2.8)
+	player.position.x = clampf(player.position.x + steer * 5.0 * delta, -3.5, 3.5)
+	player.rotation.z = lerpf(player.rotation.z, -steer * 0.12, delta * 5.0)
+
+	var movement := speed * delta
+	distance += movement
+	for item in objects:
+		if is_instance_valid(item):
+			item.position.z += movement
+			if item.position.z > 12.0:
+				item.queue_free()
+	objects = objects.filter(func(item): return is_instance_valid(item))
+
+	spawn_timer -= delta
+	if spawn_timer <= 0.0:
+		spawn_timer = rng.randf_range(0.9, 1.55)
+		_spawn_object()
+	_check_collisions()
+	camera.position.x = lerpf(camera.position.x, player.position.x * 0.22, delta * 2.5)
+	score_label.text = "DISTANCE  %d m" % int(distance)
+	coin_label.text = "COINS  %d" % coins
+	speed_label.text = "SPEED  %d km/h" % int(speed)
+
+func _build_environment() -> void:
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-48, -25, 0)
+	light.light_energy = 1.25
+	add_child(light)
+
+	var world := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("#245b87")
+	sky_mat.sky_horizon_color = Color("#d5d9c8")
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#aab9b0")
+	env.ambient_light_energy = 0.7
+	world.environment = env
+	add_child(world)
+
+func _build_roadside() -> void:
+	_box(self, Vector3(0, -0.3, -40), Vector3(10, 0.6, 110), Color("#30343a"))
+	_box(self, Vector3(-5.6, -0.3, -40), Vector3(1.2, 0.6, 110), Color("#8a7655"))
+	_box(self, Vector3(5.6, -0.3, -40), Vector3(1.2, 0.6, 110), Color("#8a7655"))
+	for x in [-1.7, 1.7]:
+		for z in range(-90, 10, 8):
+			_box(self, Vector3(x, 0.015, float(z)), Vector3(0.12, 0.025, 3.0), Color("#f3e5a7"))
+	for side in [-1, 1]:
+		for i in range(11):
+			var z := -float(i) * 9.0 - 8.0
+			var x := float(side) * rng.randf_range(12.0, 23.0)
+			_mountain(Vector3(x, 0, z), rng.randf_range(5.0, 9.0))
+		for i in range(32):
+			var tree_z := rng.randf_range(-100.0, 12.0)
+			var tree_x := float(side) * rng.randf_range(8.0, 16.0)
+			_tree(Vector3(tree_x, 0, tree_z))
+	for z in range(-85, 10, 10):
+		for side in [-1, 1]:
+			_box(self, Vector3(float(side) * 5.1, 0.65, float(z)), Vector3(0.13, 1.3, 0.13), Color("#eee8d5"))
+
+func _build_player() -> void:
+	player = Node3D.new()
+	player.position = Vector3(0, 0, 5)
+	add_child(player)
+	_box(player, Vector3(0, 1.05, 0), Vector3(2.0, 1.35, 3.7), Color("#f4a900"))
+	_box(player, Vector3(0, 1.85, -0.12), Vector3(1.78, 0.78, 2.0), Color("#182e3a"))
+	_box(player, Vector3(0, 0.52, -1.88), Vector3(2.05, 0.22, 0.18), Color("#202020"))
+	_box(player, Vector3(0, 0.58, 1.88), Vector3(2.05, 0.22, 0.18), Color("#202020"))
+	for x in [-1.0, 1.0]:
+		for z in [-1.2, 1.2]:
+			_box(player, Vector3(x, 0.48, z), Vector3(0.3, 0.7, 0.72), Color("#171717"))
+	var nameplate := Label3D.new()
+	nameplate.text = "MA3 KENYA"
+	nameplate.font_size = 32
+	nameplate.position = Vector3(0, 2.4, 1.95)
+	nameplate.rotation_degrees.y = 180
+	player.add_child(nameplate)
+
+func _build_camera() -> void:
+	camera = Camera3D.new()
+	camera.position = Vector3(0, 5.0, 12.0)
+	camera.rotation_degrees = Vector3(-17, 0, 0)
+	camera.fov = 72
+	add_child(camera)
+	camera.current = true
+
+func _build_hud() -> void:
+	hud = CanvasLayer.new()
+	add_child(hud)
+	var top := HBoxContainer.new()
+	top.position = Vector2(18, 14)
+	top.add_theme_constant_override("separation", 22)
+	hud.add_child(top)
+	score_label = _new_label("DISTANCE  0 m")
+	coin_label = _new_label("COINS  0")
+	speed_label = _new_label("SPEED  23 km/h")
+	top.add_child(score_label)
+	top.add_child(coin_label)
+	top.add_child(speed_label)
+	message_label = _new_label("MA3 KENYA  •  MOUNTAIN RUN")
+	message_label.position = Vector2(18, 52)
+	message_label.add_theme_font_size_override("font_size", 20)
+	hud.add_child(message_label)
+
+	var controls := HBoxContainer.new()
+	controls.anchor_top = 1.0
+	controls.anchor_right = 1.0
+	controls.anchor_bottom = 1.0
+	controls.offset_left = 15
+	controls.offset_top = -78
+	controls.offset_right = -15
+	controls.offset_bottom = -12
+	controls.alignment = BoxContainer.ALIGNMENT_CENTER
+	controls.add_theme_constant_override("separation", 10)
+	hud.add_child(controls)
+	var left := _new_button("◀ LEFT")
+	var right := _new_button("RIGHT ▶")
+	var gas := _new_button("ACCELERATE")
+	var brake := _new_button("BRAKE")
+	for button in [left, right, gas, brake]:
+		controls.add_child(button)
+	left.button_down.connect(func(): steer = -1.0)
+	left.button_up.connect(func(): steer = 0.0)
+	right.button_down.connect(func(): steer = 1.0)
+	right.button_up.connect(func(): steer = 0.0)
+	gas.button_down.connect(func(): speed = minf(speed + 7.0, MAX_SPEED))
+	brake.button_down.connect(func(): speed = maxf(speed - 9.0, 8.0)
+	var restart := Button.new()
+	restart.text = "RESTART"
+	restart.position = Vector2(18, 88)
+	restart.pressed.connect(_restart)
+	hud.add_child(restart)
+
+func _spawn_object() -> void:
+	var lane_x: float = LANES[rng.randi_range(0, 2)]
+	if rng.randf() < 0.35:
+		var coin := _sphere(0.7, Color("#ffd12b"))
+		coin.position = Vector3(lane_x, 1.1, -55)
+		coin.set_meta("is_coin", true)
+		add_child(coin)
+		objects.append(coin)
+	else:
+		var vehicle := Node3D.new()
+		vehicle.position = Vector3(lane_x, 0, -55)
+		vehicle.set_meta("is_hazard", true)
+		add_child(vehicle)
+		_box(vehicle, Vector3(0, 0.85, 0), Vector3(1.8, 1.35, 3.1), Color("#2776b8"))
+		_box(vehicle, Vector3(0, 1.55, -0.15), Vector3(1.45, 0.65, 1.45), Color("#172a35"))
+		objects.append(vehicle)
+
+func _check_collisions() -> void:
+	for item in objects:
+		if not is_instance_valid(item):
+			continue
+		if absf(item.position.z - player.position.z) < 1.8 and absf(item.position.x - player.position.x) < 1.45:
+			if item.get_meta("is_coin", false):
+				coins += 1
+				item.queue_free()
+			elif item.get_meta("is_hazard", false):
+				game_over = true
+				message_label.text = "CRASH!  %d m  •  %d coins  •  Press RESTART" % [int(distance), coins]
+				return
+
+func _restart() -> void:
+	for item in objects:
+		if is_instance_valid(item):
+			item.queue_free()
+	objects.clear()
+	distance = 0
+	coins = 0
+	speed = BASE_SPEED
+	steer = 0
+	spawn_timer = 0.8
+	game_over = false
+	player.position = Vector3(0, 0, 5)
+	player.rotation = Vector3.ZERO
+	message_label.text = "NEW RUN  •  KEEP YOUR EYES ON THE ROAD"
+
+func _new_label(text_value: String) -> Label:
+	var label := Label.new()
+	label.text = text_value
+	label.add_theme_color_override("font_color", Color.WHITE)
+	label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	label.add_theme_constant_override("shadow_offset_x", 2)
+	label.add_theme_constant_override("shadow_offset_y", 2)
+	label.add_theme_font_size_override("font_size", 18)
+	return label
+
+func _new_button(text_value: String) -> Button:
+	var button := Button.new()
+	button.text = text_value
+	button.custom_minimum_size = Vector2(120, 58)
+	return button
+
+func _box(parent: Node, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = pos
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.85
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+func _sphere(radius: float, color: Color) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	instance.material_override = material
+	return instance
+
+func _mountain(pos: Vector3, size: float) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.15
+	mesh.bottom_radius = size
+	mesh.height = size * 1.7
+	var mountain := MeshInstance3D.new()
+	mountain.mesh = mesh
+	mountain.position = pos + Vector3(0, size * 0.75, 0)
+	mountain.rotation_degrees.z = rng.randf_range(-8, 8)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = [Color("#52666b"), Color("#667c70"), Color("#7a8175")][rng.randi_range(0, 2)]
+	mountain.material_override = material
+	add_child(mountain)
+
+func _tree(pos: Vector3) -> void:
+	_box(self, pos + Vector3(0, 0.8, 0), Vector3(0.35, 1.6, 0.35), Color("#60432d"))
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = rng.randf_range(1.0, 1.6)
+	crown_mesh.height = crown_mesh.radius * 2.0
+	var crown := MeshInstance3D.new()
+	crown.mesh = crown_mesh
+	crown.position = pos + Vector3(0, 2.1, 0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = [Color("#174b32"), Color("#24603a"), Color("#326b3d")][rng.randi_range(0, 2)]
+	crown.material_override = material
+	add_child(crown)
