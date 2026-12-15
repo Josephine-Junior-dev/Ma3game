@@ -174,7 +174,7 @@ func _build_hud() -> void:
 	right.button_down.connect(func(): steer = 1.0)
 	right.button_up.connect(func(): steer = 0.0)
 	gas.button_down.connect(func(): speed = minf(speed + 7.0, MAX_SPEED))
-	brake.button_down.connect(func(): speed = maxf(speed - 9.0, 8.0)
+	brake.button_down.connect(func(): speed = maxf(speed - 9.0, 8.0))
 	var restart := Button.new()
 	restart.text = "RESTART"
 	restart.position = Vector2(18, 88)
