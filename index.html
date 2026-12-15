@@ -9,15 +9,15 @@
 <div id="game"></div>
 <header class="hud">
  <div class="brand">🇰🇪 MA3 <span>KENYA</span><small>MATATU MAYHEM</small></div>
- <div class="stats"><b id="speed">0 <small>KM/H</small></b><b id="cash">KSh 2,500</b><b id="distance">0 m</b></div>
+ <div class="stats"><b id="speed">0 <small>KM/H</small></b><b id="cash">KSh 2,500</b><b id="distance">0 m</b><b id="score">SCORE 0</b></div>
 </header>
 <div id="start" class="overlay">
- <div class="card"><div class="eyebrow">WELCOME TO THE STREETS</div><h1>OWN THE ROAD.<br><em>RULE THE ROUTE.</em></h1><p>Drive your matatu through the Rift Valley. Dodge traffic, collect fares and build your fleet.</p><button id="startBtn">START YOUR ENGINE</button><small>Touch controls supported · Landscape recommended</small></div>
+ <div class="card"><div class="eyebrow">WELCOME TO THE STREETS</div><h1>OWN THE ROAD.<br><em>RULE THE ROUTE.</em></h1><p>Drive your matatu through the Rift Valley. Dodge traffic, hit stunt ramps, outrun the police, collect cash and build your fleet.</p><button id="startBtn">START YOUR ENGINE</button><small>Touch controls supported · Landscape recommended</small></div>
 </div>
 <div id="end" class="overlay hidden"><div class="card"><div class="eyebrow">RUN OVER</div><h1>POLE SANA!</h1><p id="result">You crashed.</p><button id="againBtn">DRIVE AGAIN</button></div></div>
-<div class="bottom">
+<div id="policeAlert">🚨 POLICE CHASE — KEEP MOVING!</div><div class="bottom">
  <div class="drive-controls"><button data-steer="-1">◀</button><button data-steer="1">▶</button></div>
- <div class="pedals"><button id="brake">BRAKE</button><button id="gas">ACCELERATE</button></div>
+ <div class="pedals"><button id="brake">BRAKE</button><button id="gas">ACCELERATE</button><button id="nitroBtn">⚡ NITRO</button></div>
 </div>
 <div class="sound-controls"><button id="musicBtn">🔇 MUSIC OFF</button><button id="hornBtn">📢 HORN</button></div>
 <div class="tip" id="tip">A / D or ← / → to steer · W / ↑ accelerate · S / ↓ brake</div>
