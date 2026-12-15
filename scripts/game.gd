@@ -23,6 +23,15 @@ var speed := BASE_SPEED
 var steer := 0.0
 var spawn_timer := 0.8
 var game_over := false
+var cash := 2500
+var reputation := 0
+var fleet := 1
+var parts_stock := {"Tyres": 0, "Engine": 0, "Rims": 0}
+var market_panel: PanelContainer
+var market_text: Label
+var market_open := false
+var route_name := "Nairobi–Naivasha"
+var fare_income := 0
 
 func _ready() -> void:
 	rng.randomize()
@@ -50,6 +59,8 @@ func _process(delta: float) -> void:
 
 	var movement := speed * delta
 	distance += movement
+	cash += int(movement * 0.35)
+	fare_income += int(movement * 0.12)
 	for item in objects:
 		if is_instance_valid(item):
 			item.position.z += movement
@@ -64,7 +75,7 @@ func _process(delta: float) -> void:
 	_check_collisions()
 	camera.position.x = lerpf(camera.position.x, player.position.x * 0.22, delta * 2.5)
 	score_label.text = "DISTANCE  %d m" % int(distance)
-	coin_label.text = "COINS  %d" % coins
+	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
 	speed_label.text = "SPEED  %d km/h" % int(speed)
 
 func _build_environment() -> void:
@@ -180,6 +191,12 @@ func _build_hud() -> void:
 	restart.position = Vector2(18, 88)
 	restart.pressed.connect(_restart)
 	hud.add_child(restart)
+	var market_button := _new_button("MARKET / GARAGE")
+	market_button.custom_minimum_size = Vector2(170, 48)
+	market_button.position = Vector2(18, 126)
+	market_button.pressed.connect(_toggle_market)
+	hud.add_child(market_button)
+	_build_market_panel()
 
 func _spawn_object() -> void:
 	var lane_x: float = LANES[rng.randi_range(0, 2)]
@@ -205,10 +222,12 @@ func _check_collisions() -> void:
 		if absf(item.position.z - player.position.z) < 1.8 and absf(item.position.x - player.position.x) < 1.45:
 			if item.get_meta("is_coin", false):
 				coins += 1
+				cash += 150
+				reputation += 1
 				item.queue_free()
 			elif item.get_meta("is_hazard", false):
 				game_over = true
-				message_label.text = "CRASH!  %d m  •  %d coins  •  Press RESTART" % [int(distance), coins]
+				message_label.text = "CRASH!  KSh %d earned • Tap RESTART to drive again" % cash
 				return
 
 func _restart() -> void:
@@ -224,7 +243,7 @@ func _restart() -> void:
 	game_over = false
 	player.position = Vector3(0, 0, 5)
 	player.rotation = Vector3.ZERO
-	message_label.text = "NEW RUN  •  KEEP YOUR EYES ON THE ROAD"
+	message_label.text = "NEW RUN  •  " + route_name + "  •  KEEP YOUR EYES ON THE ROAD"
 
 func _new_label(text_value: String) -> Label:
 	var label := Label.new()
@@ -292,3 +311,81 @@ func _tree(pos: Vector3) -> void:
 	material.albedo_color = [Color("#174b32"), Color("#24603a"), Color("#326b3d")][rng.randi_range(0, 2)]
 	crown.material_override = material
 	add_child(crown)
+
+func _build_market_panel() -> void:
+	market_panel = PanelContainer.new()
+	market_panel.position = Vector2(18, 184)
+	market_panel.custom_minimum_size = Vector2(330, 260)
+	market_panel.visible = false
+	hud.add_child(market_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 7)
+	market_panel.add_child(layout)
+	market_text = _new_label("")
+	market_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(market_text)
+	var tyres := _new_button("BUY TYRES  KSh 800")
+	tyres.pressed.connect(func(): _buy_part("Tyres", 800))
+	layout.add_child(tyres)
+	var engine := _new_button("BUY ENGINE  KSh 3,500")
+	engine.pressed.connect(func(): _buy_part("Engine", 3500))
+	layout.add_child(engine)
+	var rims := _new_button("BUY RIMS  KSh 1,200")
+	rims.pressed.connect(func(): _buy_part("Rims", 1200))
+	layout.add_child(rims)
+	var sell := _new_button("SELL ALL PARTS")
+	sell.pressed.connect(_sell_parts)
+	layout.add_child(sell)
+	var vehicle := _new_button("BUY SECOND MATATU  KSh 12,000")
+	vehicle.pressed.connect(_buy_vehicle)
+	layout.add_child(vehicle)
+	var close := _new_button("CLOSE MARKET")
+	close.pressed.connect(_toggle_market)
+	layout.add_child(close)
+	_update_market_text()
+
+func _toggle_market() -> void:
+	market_open = not market_open
+	market_panel.visible = market_open
+	_update_market_text()
+
+func _update_market_text() -> void:
+	if not is_instance_valid(market_text):
+		return
+	market_text.text = "MA3 BUSINESS MARKET\nCash: KSh %d\nFleet: %d matatu(s)\nRoute: %s\nParts: Tyres %d | Engines %d | Rims %d\nDrive to earn fares and cash. Buy stock, then sell it for a profit." % [cash, fleet, route_name, parts_stock["Tyres"], parts_stock["Engine"], parts_stock["Rims"]]
+
+func _buy_part(part: String, price: int) -> void:
+	if cash < price:
+		message_label.text = "NOT ENOUGH CASH — keep driving to earn."
+		return
+	cash -= price
+	parts_stock[part] += 1
+	_update_market_text()
+	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
+	message_label.text = part.to_upper() + " STOCK PURCHASED."
+
+func _sell_parts() -> void:
+	var total := 0
+	for part in parts_stock:
+		var value := {"Tyres": 1050, "Engine": 4400, "Rims": 1550}[part]
+		total += parts_stock[part] * value
+		parts_stock[part] = 0
+	if total == 0:
+		message_label.text = "NO PARTS IN STOCK TO SELL."
+		return
+	cash += total
+	reputation += 2
+	_update_market_text()
+	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
+	message_label.text = "PARTS SOLD — YOU RECEIVED KSh %d PROFIT." % total
+
+func _buy_vehicle() -> void:
+	if cash < 12000:
+		message_label.text = "A SECOND MATATU COSTS KSh 12,000."
+		return
+	cash -= 12000
+	fleet += 1
+	reputation += 5
+	_update_market_text()
+	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
+	message_label.text = "FLEET EXPANDED! %d MATATUS OWNED." % fleet
