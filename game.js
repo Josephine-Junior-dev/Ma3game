@@ -108,7 +108,29 @@ for(let i=0;i<9;i++){let lamp=new THREE.Mesh(new THREE.BoxGeometry(.16,.1,.1),ma
 for(let side of [-1,1]){box(van,[.06,.055,3.5],0xff2d79,[side*1.19,2.08,0]);box(van,[.06,.055,3.5],0x00eaff,[side*1.19,.72,0])}
 box(van,[.12,.13,.65],0xffd52a,[0,2.12,1.98]);
 van.position.set(0,0,5);
-const traffic=[],coins=[];function spawnTraffic(){let g=new THREE.Group(),c=[0xd94b3d,0x267bb5,0xe2e5e5,0x252b30][Math.floor(Math.random()*4)];box(g,[1.9,1.15,3.4],c,[0,.95,0]);box(g,[1.5,.65,1.6],0x1b303c,[0,1.65,-.15]);g.position.set([-3,0,3][Math.floor(Math.random()*3)],0,-105);scene.add(g);traffic.push(g)}
+const traffic=[],coins=[];
+function spawnTraffic(){
+ const g=new THREE.Group(),palette=[0xd51f45,0x087e91,0xe4b52a,0x252b38,0x6b2e91],c=palette[Math.floor(Math.random()*palette.length)];
+ // Nairobi-style matatu traffic vans: high roof, passenger glazing, route board and bright livery.
+ box(g,[1.92,1.42,3.72],c,[0,.96,0]);
+ box(g,[1.82,.74,2.88],0x10232e,[0,1.91,-.12],glass);
+ box(g,[1.55,.16,.08],0x090d13,[0,2.34,1.72]);
+ box(g,[1.12,.1,.05],0xffd52a,[0,2.35,1.78]);
+ box(g,[1.9,.2,.16],0x11151b,[0,.32,1.88]);
+ box(g,[1.9,.18,.16],0x11151b,[0,.32,-1.88]);
+ for(let side of [-1,1]){
+  box(g,[.055,.62,2.55],0x071923,[side*.97,1.91,-.18],glass);
+  for(let z of [-1.13,-.42,.34,1.02])box(g,[.075,.72,.07],0x20232b,[side*1,1.91,z]);
+  box(g,[.09,.12,3.3],0xffd52a,[side*1,.78,0]);
+  box(g,[.09,.08,3.3],0x00d9e8,[side*1,.66,0]);
+  for(let z of [-1.25,1.25]){
+   const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.18,16),mat(0x08090c));w.rotation.z=Math.PI/2;w.position.set(side*1,.39,z);g.add(w);
+   const rim=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.2,14),chrome);rim.rotation.z=Math.PI/2;rim.position.set(side*1.02,.39,z);g.add(rim);
+  }
+ }
+ for(let x of [-.72,.72]){box(g,[.26,.2,.08],0xffe6a0,[x,.9,1.91]);box(g,[.22,.22,.08],0xff315b,[x,.9,-1.91]);}
+ g.position.set([-3,0,3][Math.floor(Math.random()*3)],0,-105);scene.add(g);traffic.push(g);
+}
 function spawnCoin(){let m=new THREE.Mesh(new THREE.TorusGeometry(.48,.13,8,18),mat(0xffd33d,.3));m.position.set([-3,0,3][Math.floor(Math.random()*3)],1.25,-105);scene.add(m);coins.push(m)}
 let active=false,over=false,speed=0,distance=0,cash=2500,steer=0,gas=false,brake=false,spawn=0,coinSpawn=3;
 let nitro=100,score=0,combo=0,comboTimer=0,jumpTime=0,policeAlert=0,police=null,policeSiren=null,shake=0;
