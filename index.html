@@ -21,5 +21,15 @@
 </div>
 <div class="sound-controls"><button id="musicBtn">🔇 MUSIC OFF</button><button id="hornBtn">📢 HORN</button></div>
 <div class="tip" id="tip">A / D or ← / → to steer · W / ↑ accelerate · S / ↓ brake</div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const openButton = document.getElementById("showNganyaBtn");
+  const closeButton = document.getElementById("closeShowroom");
+  const viewer = document.getElementById("nganyaShowroom");
+  if (openButton && viewer) openButton.addEventListener("click", () => viewer.classList.remove("hidden"));
+  if (closeButton && viewer) closeButton.addEventListener("click", () => viewer.classList.add("hidden"));
+  if (viewer) viewer.addEventListener("click", event => { if (event.target === viewer) viewer.classList.add("hidden"); });
+});
+</script>
 <script type="module" src="game.js"></script>
 </body></html>
