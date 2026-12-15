@@ -1,31 +1,55 @@
-# MA3 KENYA 🚐
-A Godot 4 3D arcade-driving prototype.
+# MA3 KENYA
 
-## Run
-1. Install Godot 4.3+ from https://godotengine.org/download
-2. Download this repository (Code → Download ZIP), extract it, and import `project.godot` in Godot.
-3. Press F6/F5 to run.
+**A Kenyan matatu driving, racing and transport-business game.**
 
-## Controls
-- A / Left Arrow: steer left
-- D / Right Arrow: steer right
-- W / Up Arrow: accelerate
-- S / Down Arrow: brake
-- Touch controls are also provided on screen.
+MA3 KENYA is a Godot 4.3 3D prototype. The current build focuses on a playable arcade-driving loop and a small single-player career economy.
 
-## Prototype features
-- Procedurally generated 3D road, mountains and forest trees
-- Stylized MA3 minibus
-- Traffic obstacles and collectible coins
-- Distance, speed and coin HUD
-- Restart after collision
-- Earn in-game KSh while driving and collecting fares
-- In-game transport-business market: buy tyres, engines and rims, then sell stock at a higher in-game price
-- Expand your fleet by purchasing additional matatus
-- Cash, fleet size, parts inventory and route displayed in the market panel
+## Current prototype features
 
-## Trading rules
-All trading is fictional game-economy activity using earned in-game cash. It does not connect to real money, stocks, crypto, mobile money or real vehicle suppliers. The economy is currently local to the running game session; persistent saves and online player-to-player trading are future development.
+- Procedurally generated 3D road, mountain silhouettes and forest roadside scenery.
+- Player-controlled matatu with keyboard and on-screen touch controls.
+- Traffic obstacles and collectible coins.
+- Speed, distance, fuel and nitro meters.
+- Hold **Shift** on keyboard to use nitro; it recharges while not boosting.
+- Route-completion cash rewards and a sequence of Kenyan-inspired routes.
+- In-game parts market: buy tyres, engines and rims, then resell stock for a higher in-game price.
+- Fit purchased engines to raise top speed and tyres to improve steering response.
+- Buy additional matatus to grow the in-game fleet.
+- Local career save for cash, reputation, fleet, parts inventory, upgrades and best distance.
 
-## Development status
-This is an early playable foundation, not a finished commercial release. Models and scenery are procedural placeholders. Production work still needed: polished original/licensed assets, proper vehicle physics, sound, camera modes, levels, save system, QA on Android, privacy/legal work, store assets and backend services for online leaderboards/multiplayer/payments.
+## Run it
+
+1. Install Godot **4.3 or newer** from the official Godot website.
+2. Clone or download this repository.
+3. Open the project folder in Godot.
+4. Press **F6** or **F5** to run the main scene.
+
+### Controls
+
+| Action | Keyboard | Touch |
+|---|---|---|
+| Steer | A / D or arrow keys | LEFT / RIGHT |
+| Accelerate | W / Up | ACCELERATE |
+| Brake | S / Down | BRAKE |
+| Nitro | Hold Shift | Keyboard in this prototype |
+| Market | Tap MARKET / GARAGE | MARKET / GARAGE |
+| Restart | Tap RESTART | RESTART |
+
+## Important status
+
+This is an actively developed **prototype**, not yet a finished commercial game. The current vehicle, traffic and scenery are procedural placeholder meshes. It is single-player and has not yet been packaged as an Android or browser release. Online multiplayer, cloud accounts, live leaderboards, voice/music assets, professional vehicle models, detailed open-world towns, police pursuit missions and production monetisation are future milestones.
+
+All cash and trading are fictional in-game currency only. There are no real-money trades, betting or M-Pesa payments.
+
+## Quality checks
+
+GitHub Actions runs a headless Godot editor import/parse check on pushes and pull requests. A successful check verifies project import and script parsing; it does not replace playtesting on Android or desktop.
+
+## Roadmap
+
+1. Validate and tune driving, touch controls, collisions and save/load.
+2. Add a proper 3D matatu model, wheel animation, engine sounds and road feel.
+3. Build distinct Nairobi, Rift Valley, forest and mountain route environments.
+4. Add police pursuit, stunt challenges, passenger route missions and streamer challenge mode.
+5. Add Android and Web export pipelines and test on real devices.
+6. Explore online leaderboards and multiplayer after the core game is stable.
