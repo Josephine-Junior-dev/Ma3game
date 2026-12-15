@@ -1,5 +1,14 @@
-import * as THREE from 'https://esm.sh/three@0.160.0';
-import { GLTFLoader } from 'https://esm.sh/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+// Register START before scene setup so an optional asset failure cannot
+// leave the opening screen without a response.
+let ma3StartRequested = false;
+document.addEventListener('click', event => {
+  if (event.target?.closest?.('#startBtn')) {
+    ma3StartRequested = true;
+    if (typeof window.__ma3StartGame === 'function') window.__ma3StartGame();
+  }
+});
 const mount=document.querySelector('#game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8eb6c7);scene.fog=new THREE.Fog(0x9db8b5,45,180);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,400);camera.position.set(0,5.6,12);camera.lookAt(0,1,-8);
@@ -19,15 +28,18 @@ for(let side of [-1,1]){
   hill.position.set(x,h/2-1,z);hill.rotation.z=(Math.random()-.5)*.18;scene.add(hill);
  }
 }
-const treeLoader=new GLTFLoader();
 const treeAssets=[
  {name:'Savanna Acacia',url:'https://cdn.mint.gg/owned-artifacts/f9b082a572ffa7d55c2d518368399ddf94b98333af10cb5d70a3b615470254a5',height:8},
  {name:'Eucalyptus',url:'https://cdn.mint.gg/owned-artifacts/0c9c1675458a26903928c8f747cae7e6d2fad0590261fd522e08ad9da140c621',height:7},
  {name:'Neem',url:'https://cdn.mint.gg/owned-artifacts/5d8006672d3596e00f57c4893ca69933ef1098274f559b4ef8267489a3dad706',height:6.5}
 ];
-function addRealTreeForest(){
+async function addRealTreeForest(){
  const ready=[];
- Promise.all(treeAssets.map(a=>treeLoader.loadAsync(a.url).then(g=>({asset:a,model:g.scene})).catch(e=>{console.warn('Tree asset could not load:',a.name,e);return null}))).then(items=>{
+ try {
+  // Load decorative tree models independently from the driving game.
+  const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+  const treeLoader = new GLTFLoader();
+  const items = await Promise.all(treeAssets.map(a=>treeLoader.loadAsync(a.url).then(g=>({asset:a,model:g.scene})).catch(e=>{console.warn('Tree asset could not load:',a.name,e);return null})));
   items.filter(Boolean).forEach(v=>ready.push(v));
   if(!ready.length)return;
   for(let side of [-1,1])for(let i=0;i<18;i++){
@@ -43,7 +55,7 @@ function addRealTreeForest(){
    tree.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});
    scene.add(tree);treeObjects.push(tree);
   }
- });
+ } catch(error) { console.warn('Optional tree models unavailable; using built-in scenery.', error); }
 }
 addRealTreeForest();
 const van=new THREE.Group();scene.add(van);
@@ -218,7 +230,9 @@ function startMusic(){
 function stopMusic(){musicOn=false;clearTimeout(beatTimer);if(master)master.gain.setTargetAtTime(.0001,audioCtx.currentTime,.08);$('#musicBtn').textContent='🔇 MUSIC OFF'}
 $('#musicBtn').onclick=()=>musicOn?stopMusic():startMusic();
 $('#hornBtn').onclick=()=>{if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=new AC()}audioCtx.resume();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sawtooth';o.frequency.value=440;g.gain.value=.18;o.connect(g);g.connect(audioCtx.destination);o.start();o.frequency.setValueAtTime(520,audioCtx.currentTime+.18);o.stop(audioCtx.currentTime+.42)};
-$('#startBtn').onclick=()=>{start();startMusic()};$('#againBtn').onclick=()=>{start();if(!musicOn)startMusic()};
+window.__ma3StartGame=()=>{start();startMusic();};
+if(ma3StartRequested) window.__ma3StartGame();
+$('#againBtn').onclick=()=>{start();if(!musicOn)startMusic()};
 let nitroHeld=false;hold('#nitroBtn',v=>nitroHeld=v);
 document.querySelectorAll('[data-steer]').forEach(b=>{let v=Number(b.dataset.steer);b.addEventListener('pointerdown',e=>{e.preventDefault();steer=v});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{if(steer===v)steer=0}))});
 function hold(id,set){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();set(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>set(false)))}hold('#gas',v=>gas=v);hold('#brake',v=>brake=v);
