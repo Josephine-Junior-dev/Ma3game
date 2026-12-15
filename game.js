@@ -11,23 +11,67 @@ for(let x of [-6.15,6.15]){let edge=new THREE.Mesh(new THREE.BoxGeometry(.22,.12
 const dashes=[];for(let z=8;z>-240;z-=10){let d=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,4),mat(0xf5e7b2));d.position.set(0,.025,z);scene.add(d);dashes.push(d)}
 // layered green hills and forest silhouettes
 for(let side of [-1,1]){for(let i=0;i<22;i++){let z=-i*11-8,x=side*(12+Math.random()*35),h=8+Math.random()*19;let hill=new THREE.Mesh(new THREE.ConeGeometry(8+Math.random()*8,h,5),mat([0x496b59,0x5f795e,0x71816b][i%3]));hill.position.set(x,h/2-1,z);hill.rotation.z=(Math.random()-.5)*.18;scene.add(hill)}for(let i=0;i<60;i++){let z=Math.random()*-240,x=side*(8+Math.random()*13),h=2+Math.random()*2;let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.15,.25,1.6,6),mat(0x55402d));trunk.position.set(x,.8,z);scene.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(h,1),mat([0x174a35,0x286342,0x386f45][i%3]));crown.position.set(x,2.4,z);scene.add(crown)}}
-const van=new THREE.Group();scene.add(van);function box(parent,size,color,pos){let m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat(color));m.position.set(...pos);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-box(van,[2.05,1.15,3.6],0xf2b51c,[0,1.1,0]);box(van,[1.82,.78,1.85],0x142b39,[0,1.92,-.25]);box(van,[1.9,.13,.12],0x111820,[0,.57,1.83]);box(van,[1.9,.13,.12],0x111820,[0,.57,-1.83]);for(let x of [-1.02,1.02])for(let z of [-1.15,1.15]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.22,16),mat(0x101215));w.rotation.z=Math.PI/2;w.position.set(x,.48,z);van.add(w)}
-box(van,[.9,.1,.12],0xffe8a1,[0,1.3,-1.84]);
-// Nganya styling: loud roof sound system, LED strips, custom graphics and route board
-box(van,[1.7,.12,.38],0x11151b,[0,2.38,-.25]);
-for(let x of [-.62,-.2,.2,.62]){let sp=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.12,16),mat(0x050608));sp.rotation.x=Math.PI/2;sp.position.set(x,2.48,-.25);van.add(sp);let cone=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.025,16),mat(0x13d9e8));cone.rotation.x=Math.PI/2;cone.position.set(x,2.48,-.18);van.add(cone)}
-for(let x of [-.94,.94]){box(van,[.055,.09,2.6],0x11d9e8,[x,1.53,0]);box(van,[.06,.06,.65],0xff2d79,[x,2.02,-.25])}
-box(van,[1.45,.18,.08],0x090d12,[0,2.13,1.02]);
-box(van,[1.25,.12,.04],0xff2d79,[0,2.15,1.07]);
-box(van,[.75,.22,.08],0x10151c,[0,2.05,-1.03]);
-box(van,[.68,.1,.04],0xffd52a,[0,2.07,-1.08]);
-// colourful side graffiti panels
+const van=new THREE.Group();scene.add(van);
+function box(parent,size,color,pos,material=null){let m=new THREE.Mesh(new THREE.BoxGeometry(...size),material||mat(color));m.position.set(...pos);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function tube(parent,a,b,r,color){const d=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),10),mat(color));m.position.copy(new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(m);return m}
+// Custom long-wheelbase Kenyan matatu body, sculpted from layered body panels.
+const shellMat=mat(0x171522,.38),paintMat=mat(0x7a16a8,.32),chrome=mat(0xbac5d1,.22),glass= new THREE.MeshStandardMaterial({color:0x071b2b,metalness:.55,roughness:.16});
+box(van,[2.18,1.42,3.82],0x171522,[0,1.02,0]);
+box(van,[2.12,.34,3.7],0x7a16a8,[0,1.82,-.02]);
+box(van,[2.05,.16,3.72],0x171522,[0,2.04,-.02]);
+// Front windscreen and destination board
+box(van,[1.82,.78,.055],0x06121c,[0,1.87,1.94],glass);
+box(van,[1.72,.22,.09],0x080b12,[0,2.37,1.9]);
+box(van,[1.52,.12,.035],0xffd52a,[0,2.38,1.96]);
+box(van,[.9,.075,.035],0xf7f3e8,[0,2.38,1.99]);
+// Front bumper, chrome grille, layered fascia
+box(van,[2.16,.28,.22],0x090c12,[0,.48,1.96]);
+box(van,[1.22,.46,.09],0x090d13,[0,.91,2.005]);
+for(let y of [.73,.84,.95,1.06])box(van,[1.12,.035,.045],0xaeb9c5,[0,y,2.06]);
+for(let x of [-.79,.79]){box(van,[.42,.27,.1],0x101820,[x,.91,2.02]);box(van,[.3,.12,.055],0x39dfff,[x,.94,2.09]);box(van,[.32,.045,.06],0xffffff,[x,.79,2.09]);}
+box(van,[.9,.09,.08],0xff2c75,[0,.59,2.09]);
+box(van,[.64,.16,.04],0x111820,[0,.35,2.09]);
+// Rear door and tail-light treatment
+box(van,[1.65,.9,.045],0x0a1019,[0,1.15,-1.94]);
+for(let x of [-.88,.88]){box(van,[.2,.48,.09],0xff315b,[x,1.05,-1.99]);box(van,[.13,.18,.04],0xffd33e,[x,1.31,-2.04]);}
+// Side windows, pillars and lower body skirts
 for(let side of [-1,1]){
- box(van,[.025,.3,1.45],0x11131b,[side*1.04,1.18,-.1]);
- box(van,[.035,.11,1.25],0xff2d79,[side*1.06,1.2,-.1]);
- box(van,[.035,.09,.75],0x16d9e8,[side*1.065,1.43,-.15]);
+ box(van,[.045,.62,2.92],0x071522,[side*1.105,1.83,-.08],glass);
+ for(let z of [-1.53,-.55,.42,1.32])box(van,[.065,.73,.075],0x21172c,[side*1.13,1.83,z]);
+ box(van,[.08,.16,3.45],0x0a0b12,[side*1.12,.58,0]);
+ box(van,[.1,.1,3.5],0x13dff2,[side*1.17,.5,0]);
+ // side mirrors and wheel arches
+ tube(van,[side*1.03,1.9,1.45],[side*1.48,2.13,1.48],.045,0x111820);
+ box(van,[.13,.27,.24],0x111820,[side*1.48,2.15,1.48]);
 }
+// Wheels, chrome rims and hubs
+for(let side of [-1,1])for(let z of [-1.2,1.2]){
+ const tire=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.24,24),mat(0x090a0d,.9));tire.rotation.z=Math.PI/2;tire.position.set(side*1.12,.48,z);tire.castShadow=true;van.add(tire);
+ const rim=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.255,20),chrome);rim.rotation.z=Math.PI/2;rim.position.set(side*1.13,.48,z);van.add(rim);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.27,16),mat(0x252c35,.3));hub.rotation.z=Math.PI/2;hub.position.set(side*1.14,.48,z);van.add(hub);
+ for(let k=0;k<8;k++){let a=k*Math.PI/4;let stud=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),mat(0xe8edf2));stud.position.set(side*1.27,.48+Math.sin(a)*.19,z+Math.cos(a)*.19);van.add(stud)}
+}
+// Individually designed airbrush-style side mural textures
+function muralTexture(route){const c=document.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d');
+const g=x.createLinearGradient(0,0,1024,256);g.addColorStop(0,'#090d24');g.addColorStop(.48,'#47106d');g.addColorStop(1,'#071f36');x.fillStyle=g;x.fillRect(0,0,1024,256);
+for(let i=0;i<65;i++){x.fillStyle=['#ff2d79','#00e5ff','#ffd52a','#8dff45'][i%4];x.globalAlpha=.35;x.beginPath();x.arc(Math.random()*1024,Math.random()*256,8+Math.random()*36,0,Math.PI*2);x.fill()}x.globalAlpha=1;
+x.strokeStyle='#00eaff';x.lineWidth=9;x.strokeRect(12,12,1000,232);
+x.fillStyle='#fff';x.font='900 76px sans-serif';x.shadowColor='#ff1680';x.shadowBlur=18;x.fillText('MA3 KENYA',38,105);
+x.font='900 42px sans-serif';x.fillStyle='#ffd52a';x.fillText(route,42,166);
+x.font='bold 28px sans-serif';x.fillStyle='#fff';x.fillText('NAIROBI • NGANYA CULTURE',42,213);
+x.shadowBlur=0;x.fillStyle='#ff2d79';x.beginPath();x.moveTo(700,25);x.lineTo(890,25);x.lineTo(975,128);x.lineTo(850,228);x.lineTo(690,185);x.closePath();x.fill();
+x.fillStyle='#081321';x.beginPath();x.arc(830,125,62,0,Math.PI*2);x.fill();x.fillStyle='#00eaff';x.font='900 52px sans-serif';x.fillText('254',780,143);
+return new THREE.CanvasTexture(c)}
+const mural=muralTexture('CBD • THIKA ROAD');
+for(let side of [-1,1]){const art=new THREE.Mesh(new THREE.PlaneGeometry(3.35,.62),new THREE.MeshStandardMaterial({map:mural,roughness:.55,emissive:0x170526,emissiveIntensity:.35}));art.rotation.y=side*Math.PI/2;art.position.set(side*1.145,1.18,-.05);van.add(art)}
+// Roof rack with a proper row of bass subwoofers
+box(van,[1.82,.13,.62],0x080b10,[0,2.25,-.12]);
+for(let x of [-.68,-.23,.23,.68]){const sub=new THREE.Mesh(new THREE.CylinderGeometry(.19,.2,.1,24),mat(0x020307));sub.position.set(x,2.37,-.12);van.add(sub);const cone=new THREE.Mesh(new THREE.CylinderGeometry(.135,.135,.035,24),mat(0x19dff3,.3));cone.position.set(x,2.435,-.12);van.add(cone);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.04,16),mat(0xff2d79));cap.position.set(x,2.46,-.12);van.add(cap)}
+// Roof spoiler, LED bars, light pods and exhaust-style trim
+box(van,[2.15,.13,.22],0x11131b,[0,2.24,-1.68]);
+for(let i=0;i<9;i++){let lamp=new THREE.Mesh(new THREE.BoxGeometry(.16,.1,.1),mat(i%2?0x00eaff:0xff2d79));lamp.position.set(-.8+i*.2,2.34,1.52);van.add(lamp)}
+for(let side of [-1,1]){box(van,[.06,.055,3.5],0xff2d79,[side*1.19,2.08,0]);box(van,[.06,.055,3.5],0x00eaff,[side*1.19,.72,0])}
+box(van,[.12,.13,.65],0xffd52a,[0,2.12,1.98]);
 van.position.set(0,0,5);
 const traffic=[],coins=[];function spawnTraffic(){let g=new THREE.Group(),c=[0xd94b3d,0x267bb5,0xe2e5e5,0x252b30][Math.floor(Math.random()*4)];box(g,[1.9,1.15,3.4],c,[0,.95,0]);box(g,[1.5,.65,1.6],0x1b303c,[0,1.65,-.15]);g.position.set([-3,0,3][Math.floor(Math.random()*3)],0,-105);scene.add(g);traffic.push(g)}
 function spawnCoin(){let m=new THREE.Mesh(new THREE.TorusGeometry(.48,.13,8,18),mat(0xffd33d,.3));m.position.set([-3,0,3][Math.floor(Math.random()*3)],1.25,-105);scene.add(m);coins.push(m)}
