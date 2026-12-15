@@ -38,9 +38,14 @@ var route_goal := 350.0
 var route_reward := 1800
 var mission_label: Label
 var engine_health := 100.0
+var best_distance := 0.0
+var engine_level := 0
+var tyre_level := 0
+var nitro := 100.0
 
 func _ready() -> void:
 	rng.randomize()
+	_load_progress()
 	_build_environment()
 	_build_roadside()
 	_build_player()
@@ -52,7 +57,14 @@ func _process(delta: float) -> void:
 		return
 	var throttle := Input.get_action_strength("accelerate")
 	var braking := Input.get_action_strength("brake")
-	speed = clampf(speed + throttle * 18.0 * delta - braking * 25.0 * delta, 8.0, MAX_SPEED)
+	var top_speed := MAX_SPEED + engine_level * 4.0
+	var boosting := Input.is_key_pressed(KEY_SHIFT) and nitro > 0.0
+	if boosting:
+		nitro = maxf(0.0, nitro - 28.0 * delta)
+		speed = minf(speed + 34.0 * delta, top_speed + 18.0)
+	else:
+		nitro = minf(100.0, nitro + 8.0 * delta)
+		speed = clampf(speed + throttle * 18.0 * delta - braking * 25.0 * delta, 8.0, top_speed)
 	if throttle == 0.0 and braking == 0.0:
 		speed = move_toward(speed, BASE_SPEED, 3.0 * delta)
 
@@ -60,11 +72,12 @@ func _process(delta: float) -> void:
 	steer = direction if absf(direction) > 0.1 else steer
 	if absf(direction) < 0.1:
 		steer = move_toward(steer, 0.0, delta * 2.8)
-	player.position.x = clampf(player.position.x + steer * 5.0 * delta, -3.5, 3.5)
+	player.position.x = clampf(player.position.x + steer * (5.0 + tyre_level * 0.8) * delta, -3.5, 3.5)
 	player.rotation.z = lerpf(player.rotation.z, -steer * 0.12, delta * 5.0)
 
 	var movement := speed * delta
 	distance += movement
+	best_distance = maxf(best_distance, distance)
 	fuel = maxf(0.0, fuel - movement * 0.012)
 	cash += int(movement * 0.35)
 	fare_income += int(movement * 0.12)
@@ -86,6 +99,7 @@ func _process(delta: float) -> void:
 	if distance >= route_goal and not game_over:
 		cash += route_reward
 		reputation += 5
+		_save_progress()
 		route_index = (route_index + 1) % 4
 		route_name = ["Nairobi–Naivasha", "Naivasha–Nakuru", "Nakuru–Eldoret", "Nairobi–Thika"][route_index]
 		route_goal += 350.0
@@ -95,7 +109,7 @@ func _process(delta: float) -> void:
 	camera.position.x = lerpf(camera.position.x, player.position.x * 0.22, delta * 2.5)
 	score_label.text = "DISTANCE  %d m" % int(distance)
 	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
-	speed_label.text = "SPEED  %d km/h  •  FUEL %.0f%%" % [int(speed), fuel]
+	speed_label.text = "SPEED %d  •  FUEL %.0f%%  •  NITRO %.0f%%" % [int(speed), fuel, nitro]
 	if is_instance_valid(mission_label):
 		mission_label.text = "NEXT ROUTE BONUS: KSh %d  •  %d m remaining" % [route_reward, maxi(0, int(route_goal - distance))]
 
@@ -251,7 +265,8 @@ func _check_collisions() -> void:
 				item.queue_free()
 			elif item.get_meta("is_hazard", false):
 				game_over = true
-				message_label.text = "CRASH!  KSh %d earned • Tap RESTART to drive again" % cash
+				message_label.text = "CRASH! KSh %d cash • Best: %d m • Tap RESTART" % [cash, int(best_distance)]
+				_save_progress()
 				return
 
 func _restart() -> void:
@@ -264,6 +279,7 @@ func _restart() -> void:
 	route_reward = 1800
 	fuel = 100.0
 	coins = 0
+	nitro = 100.0
 	speed = BASE_SPEED
 	steer = 0
 	spawn_timer = 0.8
@@ -376,6 +392,14 @@ func _build_market_panel() -> void:
 	refuel.pressed.connect(_refuel)
 	refuel.custom_minimum_size = Vector2(120, 36)
 	layout.add_child(refuel)
+	var fit_engine := _new_button("FIT ENGINE UPGRADE")
+	fit_engine.pressed.connect(_fit_engine)
+	fit_engine.custom_minimum_size = Vector2(120, 36)
+	layout.add_child(fit_engine)
+	var fit_tyres := _new_button("FIT TYRE UPGRADE")
+	fit_tyres.pressed.connect(_fit_tyres)
+	fit_tyres.custom_minimum_size = Vector2(120, 36)
+	layout.add_child(fit_tyres)
 	var close := _new_button("CLOSE MARKET")
 	close.pressed.connect(_toggle_market)
 	close.custom_minimum_size = Vector2(120, 36)
@@ -390,7 +414,7 @@ func _toggle_market() -> void:
 func _update_market_text() -> void:
 	if not is_instance_valid(market_text):
 		return
-	market_text.text = "MA3 BUSINESS MARKET\nCash: KSh %d\nFleet: %d matatu(s)\nRoute: %s\nParts: Tyres %d | Engines %d | Rims %d\nDrive to earn fares and cash. Buy stock, then sell it for a profit." % [cash, fleet, route_name, fuel, engine_health, parts_stock["Tyres"], parts_stock["Engine"], parts_stock["Rims"]]
+	market_text.text = "MA3 BUSINESS MARKET\nCash: KSh %d  •  Fleet: %d\nRoute: %s\nStock: Tyres %d | Engines %d | Rims %d\nUpgrades: Engine Lv.%d | Tyres Lv.%d\nBest distance: %d m\nBuy stock to resell, or fit parts to improve your matatu." % [cash, fleet, route_name, parts_stock["Tyres"], parts_stock["Engine"], parts_stock["Rims"], engine_level, tyre_level, int(best_distance)]
 
 func _refuel() -> void:
 	if fuel >= 99.0:
@@ -404,6 +428,7 @@ func _refuel() -> void:
 	_update_market_text()
 	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
 	message_label.text = "FUEL RESTORED. READY FOR THE NEXT ROUTE."
+	_save_progress()
 
 func _buy_part(part: String, price: int) -> void:
 	if cash < price:
@@ -414,6 +439,7 @@ func _buy_part(part: String, price: int) -> void:
 	_update_market_text()
 	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
 	message_label.text = part.to_upper() + " STOCK PURCHASED."
+	_save_progress()
 
 func _sell_parts() -> void:
 	var total := 0
@@ -428,7 +454,8 @@ func _sell_parts() -> void:
 	reputation += 2
 	_update_market_text()
 	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
-	message_label.text = "PARTS SOLD — YOU RECEIVED KSh %d PROFIT." % total
+	message_label.text = "PARTS SOLD — YOU RECEIVED KSh %d." % total
+	_save_progress()
 
 func _buy_vehicle() -> void:
 	if cash < 12000:
@@ -440,3 +467,49 @@ func _buy_vehicle() -> void:
 	_update_market_text()
 	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
 	message_label.text = "FLEET EXPANDED! %d MATATUS OWNED." % fleet
+	_save_progress()
+
+func _fit_engine() -> void:
+	if parts_stock["Engine"] < 1:
+		message_label.text = "BUY AN ENGINE FIRST."
+		return
+	parts_stock["Engine"] -= 1
+	engine_level += 1
+	_update_market_text()
+	message_label.text = "ENGINE FITTED! TOP SPEED INCREASED."
+	_save_progress()
+
+func _fit_tyres() -> void:
+	if parts_stock["Tyres"] < 1:
+		message_label.text = "BUY TYRES FIRST."
+		return
+	parts_stock["Tyres"] -= 1
+	tyre_level += 1
+	_update_market_text()
+	message_label.text = "PERFORMANCE TYRES FITTED! STEERING IMPROVED."
+	_save_progress()
+
+func _save_progress() -> void:
+	var data := ConfigFile.new()
+	data.set_value("career", "cash", cash)
+	data.set_value("career", "reputation", reputation)
+	data.set_value("career", "fleet", fleet)
+	data.set_value("career", "best_distance", best_distance)
+	data.set_value("career", "engine_level", engine_level)
+	data.set_value("career", "tyre_level", tyre_level)
+	data.set_value("career", "parts_stock", parts_stock)
+	data.save("user://ma3_kenya_save.cfg")
+
+func _load_progress() -> void:
+	var data := ConfigFile.new()
+	if data.load("user://ma3_kenya_save.cfg") != OK:
+		return
+	cash = int(data.get_value("career", "cash", cash))
+	reputation = int(data.get_value("career", "reputation", reputation))
+	fleet = int(data.get_value("career", "fleet", fleet))
+	best_distance = float(data.get_value("career", "best_distance", 0.0))
+	engine_level = int(data.get_value("career", "engine_level", 0))
+	tyre_level = int(data.get_value("career", "tyre_level", 0))
+	var saved_parts: Variant = data.get_value("career", "parts_stock", parts_stock)
+	if saved_parts is Dictionary:
+		parts_stock = saved_parts
