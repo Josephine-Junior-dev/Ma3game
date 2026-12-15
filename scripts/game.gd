@@ -32,6 +32,12 @@ var market_text: Label
 var market_open := false
 var route_name := "Nairobi–Naivasha"
 var fare_income := 0
+var fuel := 100.0
+var route_index := 0
+var route_goal := 350.0
+var route_reward := 1800
+var mission_label: Label
+var engine_health := 100.0
 
 func _ready() -> void:
 	rng.randomize()
@@ -59,6 +65,7 @@ func _process(delta: float) -> void:
 
 	var movement := speed * delta
 	distance += movement
+	fuel = maxf(0.0, fuel - movement * 0.012)
 	cash += int(movement * 0.35)
 	fare_income += int(movement * 0.12)
 	for item in objects:
@@ -73,10 +80,24 @@ func _process(delta: float) -> void:
 		spawn_timer = rng.randf_range(0.9, 1.55)
 		_spawn_object()
 	_check_collisions()
+	if fuel <= 0.0 and not game_over:
+		game_over = true
+		message_label.text = "OUT OF FUEL! Open MARKET / GARAGE and refuel before your next run."
+	if distance >= route_goal and not game_over:
+		cash += route_reward
+		reputation += 5
+		route_index = (route_index + 1) % 4
+		route_name = ["Nairobi–Naivasha", "Naivasha–Nakuru", "Nakuru–Eldoret", "Nairobi–Thika"][route_index]
+		route_goal += 350.0
+		route_reward += 500
+		message_label.text = "ROUTE COMPLETE! KSh %d bonus. Next: %s" % [route_reward - 500, route_name]
+		_update_market_text()
 	camera.position.x = lerpf(camera.position.x, player.position.x * 0.22, delta * 2.5)
 	score_label.text = "DISTANCE  %d m" % int(distance)
 	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
-	speed_label.text = "SPEED  %d km/h" % int(speed)
+	speed_label.text = "SPEED  %d km/h  •  FUEL %.0f%%" % [int(speed), fuel]
+	if is_instance_valid(mission_label):
+		mission_label.text = "NEXT ROUTE BONUS: KSh %d  •  %d m remaining" % [route_reward, maxi(0, int(route_goal - distance))]
 
 func _build_environment() -> void:
 	var light := DirectionalLight3D.new()
@@ -160,6 +181,9 @@ func _build_hud() -> void:
 	top.add_child(speed_label)
 	message_label = _new_label("MA3 KENYA  •  MOUNTAIN RUN")
 	message_label.position = Vector2(18, 52)
+	mission_label = _new_label("NEXT ROUTE BONUS: KSh 1,800")
+	mission_label.position = Vector2(18, 78)
+	hud.add_child(mission_label)
 	message_label.add_theme_font_size_override("font_size", 20)
 	hud.add_child(message_label)
 
@@ -236,6 +260,9 @@ func _restart() -> void:
 			item.queue_free()
 	objects.clear()
 	distance = 0
+	route_goal = 350.0
+	route_reward = 1800
+	fuel = 100.0
 	coins = 0
 	speed = BASE_SPEED
 	steer = 0
@@ -244,6 +271,7 @@ func _restart() -> void:
 	player.position = Vector3(0, 0, 5)
 	player.rotation = Vector3.ZERO
 	message_label.text = "NEW RUN  •  " + route_name + "  •  KEEP YOUR EYES ON THE ROAD"
+	_update_market_text()
 
 func _new_label(text_value: String) -> Label:
 	var label := Label.new()
@@ -344,6 +372,10 @@ func _build_market_panel() -> void:
 	vehicle.pressed.connect(_buy_vehicle)
 	vehicle.custom_minimum_size = Vector2(120, 36)
 	layout.add_child(vehicle)
+	var refuel := _new_button("REFUEL +40%  KSh 600")
+	refuel.pressed.connect(_refuel)
+	refuel.custom_minimum_size = Vector2(120, 36)
+	layout.add_child(refuel)
 	var close := _new_button("CLOSE MARKET")
 	close.pressed.connect(_toggle_market)
 	close.custom_minimum_size = Vector2(120, 36)
@@ -358,7 +390,20 @@ func _toggle_market() -> void:
 func _update_market_text() -> void:
 	if not is_instance_valid(market_text):
 		return
-	market_text.text = "MA3 BUSINESS MARKET\nCash: KSh %d\nFleet: %d matatu(s)\nRoute: %s\nParts: Tyres %d | Engines %d | Rims %d\nDrive to earn fares and cash. Buy stock, then sell it for a profit." % [cash, fleet, route_name, parts_stock["Tyres"], parts_stock["Engine"], parts_stock["Rims"]]
+	market_text.text = "MA3 BUSINESS MARKET\nCash: KSh %d\nFleet: %d matatu(s)\nRoute: %s\nParts: Tyres %d | Engines %d | Rims %d\nDrive to earn fares and cash. Buy stock, then sell it for a profit." % [cash, fleet, route_name, fuel, engine_health, parts_stock["Tyres"], parts_stock["Engine"], parts_stock["Rims"]]
+
+func _refuel() -> void:
+	if fuel >= 99.0:
+		message_label.text = "TANK IS ALREADY FULL."
+		return
+	if cash < 600:
+		message_label.text = "REFUELLING COSTS KSh 600."
+		return
+	cash -= 600
+	fuel = minf(100.0, fuel + 40.0)
+	_update_market_text()
+	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
+	message_label.text = "FUEL RESTORED. READY FOR THE NEXT ROUTE."
 
 func _buy_part(part: String, price: int) -> void:
 	if cash < price:
