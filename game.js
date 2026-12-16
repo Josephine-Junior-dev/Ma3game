@@ -243,6 +243,33 @@ function buildRoute(){
   }
   scene.add(prop);routeProps.push(prop);
  }
+ // Kenyan roadside details: matatu stages, utility poles, overhead cables and guardrails.
+ for(let side of [-1,1]){
+  for(let i=0;i<8;i++){
+   const z=-i*29-15, pole=new THREE.Group();
+   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.11,.16,7.5,8),mat(0x554b3e));trunk.position.y=3.75;pole.add(trunk);
+   box(pole,[2.8,.12,.14],0x4a4037,[0,7.1,0]);
+   for(let k=-1;k<=1;k++)box(pole,[.07,.38,.07],0x2e3336,[k*1.15,7.32,0]);
+   pole.position.set(side*(selectedRoute==='nairobi'?13:16),0,z);scene.add(pole);routeProps.push(pole);
+  }
+  for(let i=0;i<5;i++){
+   const z=-i*43-25, shelter=new THREE.Group();
+   box(shelter,[3.6,.16,1.55],0x263c43,[0,2.35,0]);
+   for(let x of [-1.55,1.55])for(let zz of [-.62,.62])box(shelter,[.12,2.3,.12],0xb2a48b,[x,1.15,zz]);
+   box(shelter,[3.15,.08,.08],0xffd12b,[0,1.1,.72]);
+   const board=document.createElement('canvas');board.width=512;board.height=128;const bctx=board.getContext('2d');bctx.fillStyle='#092b37';bctx.fillRect(0,0,512,128);bctx.fillStyle='#ffd12b';bctx.font='900 54px sans-serif';bctx.textAlign='center';bctx.fillText(selectedRoute==='nairobi'?'MATATU STAGE':'SCENIC STOP',256,82);
+   const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.55),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(board)}));sign.position.set(0,1.65,.8);shelter.add(sign);
+   shelter.position.set(side*(selectedRoute==='nairobi'?9.5:10.5),0,z);scene.add(shelter);routeProps.push(shelter);
+  }
+  if(selectedRoute!=='nairobi'){
+   for(let i=0;i<10;i++){
+    const rail=new THREE.Group(),z=-i*22-8;
+    box(rail,[.12,.16,20],0xb5b9b5,[0,.85,0]);
+    for(let k=-9;k<=9;k+=3)box(rail,[.12,1.1,.12],0x727c7a,[0,.42,k]);
+    rail.position.set(side*6.7,0,z);scene.add(rail);routeProps.push(rail);
+   }
+  }
+ }
  const sign=new THREE.Group();
  box(sign,[5.5,1.15,.18],0x0b2732,[0,0,0]);
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=220;const ctx=canvas.getContext('2d');
@@ -275,7 +302,8 @@ function spawnTraffic(){
   }
  }
  for(let x of [-.72,.72]){box(g,[.26,.2,.08],0xffe6a0,[x,.9,1.91]);box(g,[.22,.22,.08],0xff315b,[x,.9,-1.91]);}
- g.position.set([-3,0,3][Math.floor(Math.random()*3)],0,-105);scene.add(g);traffic.push(g);
+ g.userData={lane:Math.round(g.position?.x||0),changeIn:2+Math.random()*4,cruise:25+Math.random()*17,nearMiss:false};
+ g.position.set([-3,0,3][Math.floor(Math.random()*3)],0,-105);g.userData.lane=g.position.x;scene.add(g);traffic.push(g);
 }
 function spawnCoin(){let m=new THREE.Mesh(new THREE.TorusGeometry(.48,.13,8,18),mat(0xffd33d,.3));m.position.set([-3,0,3][Math.floor(Math.random()*3)],1.25,-105);scene.add(m);coins.push(m)}
 let active=false,over=false,paused=false,speed=0,distance=0,steer=0,gas=false,brake=false,spawn=0,coinSpawn=3;
@@ -415,7 +443,22 @@ function loop(){
   if(Math.floor(distance/rampInterval)>ramps.length&&ramps.length<(selectedMode==='stunt'?14:8))makeRamp(-115);
   // Traffic is an obstacle only when the vehicles physically overlap.
   for(let i=traffic.length-1;i>=0;i--){
-   const a=traffic[i];a.position.z+=speed*dt*.8;
+   const a=traffic[i];
+   a.userData.changeIn-=dt;
+   if(a.userData.changeIn<=0){
+    a.userData.changeIn=3+Math.random()*5;
+    const lanes=[-3,0,3].filter(x=>x!==a.userData.lane);
+    if(Math.random()<.32)a.userData.lane=lanes[Math.floor(Math.random()*lanes.length)];
+   }
+   // Traffic reacts to the player's lane and nearby traffic instead of moving as static targets.
+   const playerAhead=van.position.z-a.position.z;
+   const desiredLane=a.userData.lane;
+   if(playerAhead>0&&playerAhead<17&&Math.abs(a.position.x-van.position.x)<2.3){
+    a.userData.lane=THREE.MathUtils.clamp(a.position.x+(a.position.x<=van.position.x?-3:3),-3,3);
+    a.userData.changeIn=Math.max(a.userData.changeIn,2.5);
+   }
+   a.position.x=THREE.MathUtils.lerp(a.position.x,desiredLane,dt*.75);
+   a.position.z+=Math.max(8,Math.min(a.userData.cruise,speed+8))*dt*.8;
    const dz=Math.abs(a.position.z-van.position.z),dx=Math.abs(a.position.x-van.position.x);
    if(dz>3.5&&dz<6.5&&dx<2.25&&!a.userData.nearMiss){a.userData.nearMiss=true;score+=selectedMode==='stunt'?150:90;combo++;comboTimer=3;}
    if(a.position.z>14){scene.remove(a);traffic.splice(i,1);score+=100;continue;}
@@ -431,9 +474,11 @@ function loop(){
   // Police pursuit adapts to player speed and evasive driving; distance can be opened.
   if(police){
    const gap=police.position.z-van.position.z;
-   const pursuitSpeed=speed+(gap>18?13:gap<7?-8:3);
+   const pursuitSpeed=speed+(gap>18?17:gap<7?-11:5)+(Math.abs(van.position.x-police.position.x)>2?3:0);
    police.position.z-=Math.max(7,pursuitSpeed)*dt*.62;
-   const desiredX=THREE.MathUtils.clamp(van.position.x+Math.sin(routeTime*2.4)*.42,-4.2,4.2);
+   // Pursuit unit predicts the driver's lane and cuts across when the player swerves.
+   const predictedX=van.position.x+THREE.MathUtils.clamp(lateralVelocity*.65,-1.25,1.25);
+   const desiredX=THREE.MathUtils.clamp(predictedX+Math.sin(routeTime*3.2)*.22,-4.2,4.2);
    police.position.x=THREE.MathUtils.lerp(police.position.x,desiredX,dt*1.35);
    const flashOn=Math.floor(performance.now()/150)%2===0;
    police.userData.flash[0].material.color.setHex(flashOn?0xff183d:0x35101a);
