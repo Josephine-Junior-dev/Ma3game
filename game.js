@@ -66,8 +66,16 @@ const shellMat=mat(0x171522,.38),paintMat=mat(0x7a16a8,.32),chrome=mat(0xbac5d1,
 box(van,[2.18,1.42,3.82],0x171522,[0,1.02,0]);
 box(van,[2.12,.34,3.7],0x7a16a8,[0,1.82,-.02]);
 box(van,[2.05,.16,3.72],0x171522,[0,2.04,-.02]);
-// Front windscreen and destination board
-box(van,[1.82,.78,.055],0x06121c,[0,1.87,1.94],glass);
+// Sloped panoramic windscreen and proper Isuzu-style front cab profile.
+function quadPanel(parent,points,material){
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(points.flat(),3));
+ geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+}
+quadPanel(van,[[-.91,1.36,1.985],[.91,1.36,1.985],[.88,2.19,1.59],[-.88,2.19,1.59]],glass);
+for(let x of [-.94,.94])tube(van,[x,1.34,1.98],[x*.94,2.22,1.57],.045,0x171b25);
+box(van,[1.82,.12,.09],0x171b25,[0,2.23,1.58]);
 box(van,[1.72,.22,.09],0x080b12,[0,2.37,1.9]);
 box(van,[1.52,.12,.035],0xffd52a,[0,2.38,1.96]);
 box(van,[.9,.075,.035],0xf7f3e8,[0,2.38,1.99]);
@@ -78,6 +86,18 @@ for(let y of [.73,.84,.95,1.06])box(van,[1.12,.035,.045],0xaeb9c5,[0,y,2.06]);
 for(let x of [-.79,.79]){box(van,[.42,.27,.1],0x101820,[x,.91,2.02]);box(van,[.3,.12,.055],0x39dfff,[x,.94,2.09]);box(van,[.32,.045,.06],0xffffff,[x,.79,2.09]);}
 box(van,[.9,.09,.08],0xff2c75,[0,.59,2.09]);
 box(van,[.64,.16,.04],0x111820,[0,.35,2.09]);
+// Authentic front-cab details: twin wipers, lower cowl, badge and deep bumper.
+for(let side of [-1,1]){
+ const wiper=box(van,[.62,.025,.035],0x111820,[side*.36,1.48,1.91]);
+ wiper.rotation.z=side*.12;
+ box(van,[.34,.045,.045],0xd8e2e8,[side*.78,1.18,2.02]);
+}
+box(van,[.38,.12,.07],0x9ca8b5,[0,1.24,2.015]);
+box(van,[.18,.12,.045],0x171b25,[0,1.24,2.06]);
+for(let x of [-.95,.95]){
+ box(van,[.12,.3,.18],0x111820,[x,1.72,1.62]);
+ box(van,[.16,.07,.28],0x090d13,[x*1.08,1.82,1.55]);
+}
 // Rear door and tail-light treatment
 box(van,[1.65,.9,.045],0x0a1019,[0,1.15,-1.94]);
 for(let x of [-.88,.88]){box(van,[.2,.48,.09],0xff315b,[x,1.05,-1.99]);box(van,[.13,.18,.04],0xffd33e,[x,1.31,-2.04]);}
@@ -101,6 +121,17 @@ for(let side of [-1,1])for(let z of [-1.2,1.2]){
  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.29,20),mat(0x151b24,.24));hub.rotation.z=Math.PI/2;wheel.add(hub);
  for(let k=0;k<10;k++){const ang=k*Math.PI/5;const stud=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),chrome);stud.position.set(side*.145,Math.sin(ang)*.22,Math.cos(ang)*.22);wheel.add(stud)}
  for(let k=0;k<8;k++){const ang=k*Math.PI/4;const spoke=box(wheel,[.045,.24,.035],0xd9e2eb,[side*.15,Math.sin(ang)*.13,Math.cos(ang)*.13]);spoke.rotation.x=-ang}
+}
+// Distinct passenger-window divisions, sliding-door seams and lower step rails.
+for(let side of [-1,1]){
+ for(let z of [-1.35,-.45,.48,1.25]){
+  box(van,[.035,.56,.035],0x9ca8b5,[side*1.13,1.84,z]);
+  box(van,[.045,.045,.78],0x171b25,[side*1.14,2.17,z-.02]);
+ }
+ // Door outline, handle and wheel-arch trim make the side read as a real minibus body.
+ for(let z of [-.18,.92])box(van,[.035,.72,.035],0x0b1018,[side*1.145,1.12,z]);
+ box(van,[.045,.045,.2],0xe2e8ee,[side*1.16,1.42,.7]);
+ box(van,[.12,.08,3.35],0xb8c2cc,[side*1.18,.43,0]);
 }
 // Individually designed airbrush-style side mural textures
 function muralTexture(route){const c=document.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d');
