@@ -345,6 +345,7 @@ function crash(completed=false){
  const reward=Math.max(0,Math.floor(score*(completed?1.25:.25)));
  career.bank+=reward;career.best=Math.max(career.best,score);if(completed)career.clears++;
  saveCareer();refreshCareerMenu();
+ window.dispatchEvent(new CustomEvent('ma3:run-ended',{detail:{score,route:(ROUTES[selectedRoute]||ROUTES.nairobi).name,mode:({classic:'Classic',police:'Police Survival',stunt:'Stunt Frenzy',time:'Time Trial'}[selectedMode]||'Classic')}}));
  $('#result').textContent=(completed?'ROUTE CLEARED! +':'RUN OVER · BANKED +')+reward.toLocaleString('en-KE')+' POINTS · DISTANCE '+Math.floor(distance)+' m · SCORE '+score.toLocaleString('en-KE')+' PTS';
  $('#end').classList.remove('hidden');
 }
