@@ -303,7 +303,7 @@ func _build_player() -> void:
 			suspension_wheel.suspension_stiffness = 28.0
 			suspension_wheel.damping_compression = 4.2
 			suspension_wheel.damping_relaxation = 5.0
-			suspension_wheel.friction_slip = 3.2
+			suspension_wheel.wheel_friction_slip = 3.2
 			suspension_wheel.use_as_traction = z < 0.0
 			suspension_wheel.use_as_steering = z > 0.0
 			player.add_child(suspension_wheel)
