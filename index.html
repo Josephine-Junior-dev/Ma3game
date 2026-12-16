@@ -16,6 +16,12 @@
 <label class="menu-label">CHOOSE YOUR ROUTE<select id="routeChoice"><option value="nairobi">NAIROBI CBD RUN · Traffic challenge</option><option value="rift">RIFT VALLEY HIGHWAY · Mountain run</option><option value="forest">ABERDARE FOREST ROAD · Curves & ramps</option></select></label>
 <label class="menu-label">CHOOSE YOUR GAME MODE<select id="modeChoice"><option value="classic">CLASSIC RUN · Build your score</option><option value="police">POLICE SURVIVAL · Chase from the start</option><option value="stunt">STUNT FRENZY · More ramps, bigger combos</option><option value="time">90-SECOND TIME TRIAL · Beat the clock</option></select></label>
 <label class="menu-label">CHOOSE YOUR NGANYA<select id="liveryChoice"><option value="purple">PURPLE 254 · Starter</option><option value="red">RED HOT · Unlock at 2,500 points</option><option value="blue">CYAN STORM · Unlock at 6,000 points</option><option value="gold">GOLD EDITION · Unlock at 12,000 points</option></select></label>
+<section class="global-board">
+ <div class="board-head"><b>🌍 GLOBAL LEADERBOARD</b><button id="refreshBoard" type="button">REFRESH</button></div>
+ <p id="boardStatus">Online scores need the MA3 Supabase public key and anonymous sign-in setup.</p>
+ <label class="menu-label">PLAYER NAME<input id="playerName" maxlength="18" placeholder="Enter your racing name" autocomplete="nickname"></label>
+ <ol id="leaderboardList"><li>Leaderboard not connected yet.</li></ol>
+</section>
 <div class="career-stats"><span>BANKED POINTS <b id="bankedPoints">0</b></span><span>BEST SCORE <b id="bestScore">0</b></span><span>ROUTES CLEARED <b id="routesCleared">0</b></span></div>
 <button id="startBtn">START YOUR ROUTE</button><small>Earn points. Chain combos. Dodge traffic. Hit ramps. Escape the cops.</small></div>
 </div>
@@ -29,5 +35,5 @@
 <audio id="soundtrack" preload="none" loop></audio><div class="sound-controls"><button id="musicBtn" type="button">▶ PLAY MUSIC</button><label id="musicFileLabel" class="music-file-label" for="musicFile">＋ ADD GENGETONE / AFROBEATS</label><input id="musicFile" type="file" accept="audio/mpeg,audio/mp3,audio/ogg,audio/wav,audio/*"><label class="volume-control">VOL <input id="musicVolume" type="range" min="0" max="100" value="65"><span id="volumeLabel">65%</span></label><button id="hornBtn" type="button">📢 HORN</button></div>
 <div class="tip" id="tip">A / D or ← / → to steer · W / ↑ accelerate · S / ↓ brake</div>
 
-<script type="module" src="game.js"></script>
+<script src="supabase-config.js"></script><script type="module" src="leaderboard.js"></script><script type="module" src="game.js"></script>
 </body></html>
