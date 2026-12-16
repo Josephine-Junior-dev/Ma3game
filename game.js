@@ -496,22 +496,31 @@ function loop(){
   const boosting=nitroHeld&&nitro>0;
   const throttle=gas?1:0;
   const braking=brake?1:0;
-  const targetAccel=throttle*25-braking*42-(throttle?0:5.5);
-  engineVelocity=THREE.MathUtils.clamp(engineVelocity+targetAccel*dt,8,boosting?76:56);
-  if(boosting){nitro=Math.max(0,nitro-30*dt);engineVelocity=Math.min(76,engineVelocity+20*dt);score+=Math.floor(12*dt);}
+  // Progressive drivetrain: acceleration tapers with speed; braking can bring the
+  // matatu to a complete stop instead of forcing it to roll at 8 units.
+  const roadEdge=Math.abs(van.position.x)>3.65;
+  const aerodynamicDrag=.012*engineVelocity*engineVelocity;
+  const rollingDrag=engineVelocity>0?2.1:0;
+  const targetAccel=throttle*(18.5-engineVelocity*.12)-braking*38-(throttle?0:rollingDrag)-aerodynamicDrag*.12;
+  engineVelocity=THREE.MathUtils.clamp(engineVelocity+targetAccel*dt,0,boosting?68:49);
+  if(boosting&&throttle){nitro=Math.max(0,nitro-28*dt);engineVelocity=Math.min(68,engineVelocity+13*dt);score+=Math.floor(12*dt);}
   else nitro=Math.min(100,nitro+5.5*dt);
+  // Leaving the tarmac costs speed and grip, encouraging controlled cornering.
+  if(roadEdge)engineVelocity=Math.max(0,engineVelocity-8.5*dt);
   speed=engineVelocity;
   distance+=speed*dt*.72;
   score+=Math.floor(speed*dt*(selectedMode==='stunt'?.52:.32));
   if(selectedMode!=='time'&&distance>=routeGoal){score+=1000;crash(true);}
   // Speed-sensitive steering with lateral inertia and tyre grip.
-  const steerLimit=THREE.MathUtils.clamp(1.15-speed/105,.42,.95);
+  const steerLimit=THREE.MathUtils.clamp(1.02-speed/82,.28,.9);
   const steeringInput=steer*steerLimit;
-  lateralVelocity+=steeringInput*(5.8+speed*.095)*dt;
-  const grip=THREE.MathUtils.clamp(3.8-(speed/90),2.35,3.8);
+  const speedFactor=THREE.MathUtils.clamp(speed/18,.12,1);
+  lateralVelocity+=steeringInput*(4.4+speed*.105)*speedFactor*dt;
+  const grip=THREE.MathUtils.clamp((roadEdge?1.65:4.4)-(speed/105),roadEdge?1.05:2.25,4.4);
   lateralVelocity*=Math.exp(-grip*dt);
-  van.position.x=THREE.MathUtils.clamp(van.position.x+lateralVelocity*dt,-4.55,4.55);
-  heading=THREE.MathUtils.lerp(heading,-steeringInput*.22-lateralVelocity*.018,dt*5);
+  van.position.x=THREE.MathUtils.clamp(van.position.x+lateralVelocity*dt,-4.8,4.8);
+  // Body roll and yaw respond to steering and lateral slip rather than snapping.
+  heading=THREE.MathUtils.lerp(heading,-steeringInput*.27-lateralVelocity*.025,dt*4.2);
   van.rotation.z=THREE.MathUtils.lerp(van.rotation.z,-steeringInput*.12-lateralVelocity*.012,dt*5);
   van.rotation.y=THREE.MathUtils.lerp(van.rotation.y,heading,dt*4);
   steering.rotation.z=THREE.MathUtils.lerp(steering.rotation.z,-steer*.72,dt*9);
