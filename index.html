@@ -29,7 +29,7 @@
  <div class="drive-controls"><div id="steeringControl" class="steering-control" role="slider" aria-label="Steering wheel" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><div id="touchWheel" class="touch-wheel"><i></i><b></b><span></span></div><small>STEER</small></div><button data-steer="-1" class="fallback-steer">◀</button><button data-steer="1" class="fallback-steer">▶</button></div>
  <div class="pedals"><button id="brake">BRAKE</button><button id="gas">ACCELERATE</button><button id="nitroBtn">⚡ NITRO</button></div>
 </div>
-<div class="sound-controls"><button id="musicBtn">🔇 MUSIC OFF</button><button id="hornBtn">📢 HORN</button></div>
+<audio id="soundtrack" preload="none" loop></audio><div class="sound-controls"><button id="musicBtn" type="button">▶ PLAY MUSIC</button><label id="musicFileLabel" class="music-file-label" for="musicFile">＋ ADD GENGETONE / AFROBEATS</label><input id="musicFile" type="file" accept="audio/mpeg,audio/mp3,audio/ogg,audio/wav,audio/*"><label class="volume-control">VOL <input id="musicVolume" type="range" min="0" max="100" value="65"><span id="volumeLabel">65%</span></label><button id="hornBtn" type="button">📢 HORN</button></div>
 <div class="tip" id="tip">A / D or ← / → to steer · W / ↑ accelerate · S / ↓ brake</div>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
