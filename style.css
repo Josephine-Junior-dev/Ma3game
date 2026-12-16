@@ -37,3 +37,5 @@
 .mission-track i{display:block;width:0;height:100%;background:#f7c843;transition:width .15s}
 #comboText{color:#ff6bb1}.mission-hud #bankText{color:#70e7c0}
 @media(max-width:600px){.mission-hud{top:124px;width:74vw;padding:7px 9px;font-size:8px}.career-stats b{font-size:12px}}
+
+.menu-label select{min-height:42px}.menu-label select:focus{outline:2px solid #00dff4;outline-offset:2px}
