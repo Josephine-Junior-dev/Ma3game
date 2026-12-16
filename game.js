@@ -252,7 +252,28 @@ async function loadCreatorNganya(){
   source.traverse(o=>{
    if(o.isMesh){
     o.castShadow=true;o.receiveShadow=true;
-    if(o.material){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true;}
+    if(o.material){
+     // The supplied Sketchfab file has no image textures, so its main body
+     // otherwise renders plain white. Apply a proper Nganya paint finish and
+     // dark tinted passenger windows instead of leaving the bus unpainted.
+     if(/bus body_LIGHTS_0/i.test(o.name)){
+      o.material=o.material.clone();
+      o.material.color.set(0x7a16a8);
+      o.material.metalness=0.32;
+      o.material.roughness=0.3;
+     }else if(/bus body_window_0/i.test(o.name)){
+      o.material=o.material.clone();
+      o.material.color.set(0x10283d);
+      o.material.metalness=0.35;
+      o.material.roughness=0.18;
+     }else if(/HEAD LIGHTS_LIGT_0/i.test(o.name)){
+      o.material=o.material.clone();
+      o.material.color.set(0xe8f5ff);
+      o.material.emissive.set(0x263c50);
+      o.material.emissiveIntensity=0.35;
+     }
+     o.material.side=THREE.DoubleSide;o.material.needsUpdate=true;
+    }
    }
   });
   const tyreNodes=[];
