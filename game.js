@@ -209,7 +209,7 @@ const ROUTES={
 const careerKey='ma3kenya_career_v1';
 let career={bank:0,best:0,clears:0};
 try{career={...career,...JSON.parse(localStorage.getItem(careerKey)||'{}')}}catch(e){}
-let selectedRoute='nairobi',selectedLivery='purple',routeGoal=1200,routeProps=[];
+let selectedRoute='nairobi',selectedLivery='purple',selectedMode='classic',routeGoal=1200,routeProps=[];
 const liveries={purple:0x7a16a8,red:0xb71935,blue:0x087f9b,gold:0xa77912};
 function saveCareer(){try{localStorage.setItem(careerKey,JSON.stringify(career))}catch(e){}}
 function refreshCareerMenu(){
@@ -252,6 +252,7 @@ function buildRoute(){
 }
 document.getElementById('routeChoice')?.addEventListener('change',e=>selectedRoute=e.target.value);
 document.getElementById('liveryChoice')?.addEventListener('change',e=>{selectedLivery=e.target.value;});
+document.getElementById('modeChoice')?.addEventListener('change',e=>selectedMode=e.target.value);
 refreshCareerMenu();
 
 function spawnTraffic(){
@@ -306,10 +307,11 @@ $('#speed').innerHTML=Math.round(speed*4)+' <small>KM/H</small>';const pts=$('#p
 function start(){
  selectedRoute=document.getElementById('routeChoice')?.value||selectedRoute;
  selectedLivery=document.getElementById('liveryChoice')?.value||selectedLivery;
+ selectedMode=document.getElementById('modeChoice')?.value||selectedMode;
  const unlockCost={purple:0,red:2500,blue:6000,gold:12000}[selectedLivery]||0;
  if(career.bank<unlockCost)selectedLivery='purple';
  routeGoal=(ROUTES[selectedRoute]||ROUTES.nairobi).goal;buildRoute();applyLivery();
- active=true;over=false;speed=20;engineVelocity=20;lateralVelocity=0;heading=0;distance=0;score=0;combo=0;nitro=100;policeAlert=0;policePressure=0;policeEscaped=0;jumpTime=0;routeTime=0;spawn=0;coinSpawn=2;van.position.y=0;van.position.x=0;van.rotation.set(0,0,0);if(police)scene.remove(police);police=null;ramps.splice(0).forEach(r=>scene.remove(r));traffic.splice(0).forEach(x=>scene.remove(x));coins.splice(0).forEach(x=>scene.remove(x));$('#start').classList.add('hidden');$('#end').classList.add('hidden');const rh=document.getElementById('routeName');if(rh)rh.textContent=ROUTES[selectedRoute].name;updateHud();}
+ active=true;over=false;speed=20;engineVelocity=20;lateralVelocity=0;heading=0;distance=0;score=0;combo=0;nitro=100;policeAlert=0;policePressure=0;policeEscaped=0;jumpTime=0;routeTime=0;spawn=0;coinSpawn=2;van.position.y=0;van.position.x=0;van.rotation.set(0,0,0);if(police)scene.remove(police);police=null;ramps.splice(0).forEach(r=>scene.remove(r));traffic.splice(0).forEach(x=>scene.remove(x));coins.splice(0).forEach(x=>scene.remove(x));$('#start').classList.add('hidden');$('#end').classList.add('hidden');const rh=document.getElementById('routeName');if(rh)rh.textContent=ROUTES[selectedRoute].name+' · '+({classic:'CLASSIC',police:'POLICE SURVIVAL',stunt:'STUNT FRENZY',time:'TIME TRIAL'}[selectedMode]||'CLASSIC');updateHud();}
 function crash(completed=false){
  active=false;over=true;
  const reward=Math.max(0,Math.floor(score*(completed?1.25:.25)));
@@ -359,6 +361,7 @@ function loop(){
  const dt=Math.min(clock.getDelta(),.033);
  if(active){
   routeTime+=dt;
+  if(selectedMode==='time'&&routeTime>=90){crash(true);}
   const boosting=nitroHeld&&nitro>0;
   const throttle=gas?1:0;
   const braking=brake?1:0;
@@ -368,8 +371,8 @@ function loop(){
   else nitro=Math.min(100,nitro+5.5*dt);
   speed=engineVelocity;
   distance+=speed*dt*.72;
-  score+=Math.floor(speed*dt*.32);
-  if(distance>=routeGoal){score+=1000;crash(true);}
+  score+=Math.floor(speed*dt*(selectedMode==='stunt'?.52:.32));
+  if(selectedMode!=='time'&&distance>=routeGoal){score+=1000;crash(true);}
   // Speed-sensitive steering with lateral inertia and tyre grip.
   const steerLimit=THREE.MathUtils.clamp(1.15-speed/105,.42,.95);
   const steeringInput=steer*steerLimit;
@@ -395,20 +398,21 @@ function loop(){
   spawn-=dt;coinSpawn-=dt;
   if(spawn<=0){spawnTraffic();spawn=1.35+Math.random()*.8;}
   if(coinSpawn<=0){spawnCoin();coinSpawn=2.7+Math.random()*2.1;}
-  if(distance>110&&!police){police=makePolice();policePressure=.15;}
-  if(Math.floor(distance/180)>ramps.length&&ramps.length<8)makeRamp(-115);
+  if(distance>(selectedMode==='police'?0:110)&&!police){police=makePolice();policePressure=.15;}
+  const rampInterval=selectedMode==='stunt'?105:180;
+  if(Math.floor(distance/rampInterval)>ramps.length&&ramps.length<(selectedMode==='stunt'?14:8))makeRamp(-115);
   // Traffic is an obstacle only when the vehicles physically overlap.
   for(let i=traffic.length-1;i>=0;i--){
    const a=traffic[i];a.position.z+=speed*dt*.8;
    const dz=Math.abs(a.position.z-van.position.z),dx=Math.abs(a.position.x-van.position.x);
-   if(dz>3.5&&dz<6.5&&dx<2.25&&!a.userData.nearMiss){a.userData.nearMiss=true;score+=90;combo++;comboTimer=3;}
+   if(dz>3.5&&dz<6.5&&dx<2.25&&!a.userData.nearMiss){a.userData.nearMiss=true;score+=selectedMode==='stunt'?150:90;combo++;comboTimer=3;}
    if(a.position.z>14){scene.remove(a);traffic.splice(i,1);score+=100;continue;}
    if(dz<3.5&&dx<1.78){shake=.5;engineVelocity=Math.max(8,engineVelocity*.58);score=Math.max(0,score-250);lateralVelocity*=.25;crash();break;}
   }
   for(let i=ramps.length-1;i>=0;i--){
    const r=ramps[i];r.position.z+=speed*dt*.8;
    if(r.position.z>14){scene.remove(r);ramps.splice(i,1);continue;}
-   if(Math.abs(r.position.z-van.position.z)<2.4&&Math.abs(r.position.x-van.position.x)<2&&jumpTime<=0){jumpTime=1.05;score+=750;combo++;comboTimer=3;}
+   if(Math.abs(r.position.z-van.position.z)<2.4&&Math.abs(r.position.x-van.position.x)<2&&jumpTime<=0){jumpTime=1.05;score+=selectedMode==='stunt'?1250:750;combo++;comboTimer=3;}
   }
   if(jumpTime>0)jumpTime=Math.max(0,jumpTime-dt);
   if(comboTimer>0)comboTimer-=dt;else combo=0;
