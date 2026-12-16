@@ -52,6 +52,8 @@ var lateral_velocity := 0.0
 var nitro_pressed := false
 var touch_throttle := false
 var touch_brake := false
+var touch_left := false
+var touch_right := false
 var camera_base_fov := 72.0
 var challenge_mode := "CLASSIC RUN"
 var challenge_elapsed := 0.0
@@ -106,7 +108,7 @@ func _process(delta: float) -> void:
 		nitro = minf(100.0, nitro + 8.0 * delta)
 	speed = player.linear_velocity.length() * 3.6
 
-	var direction := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
+	var direction := maxf(Input.get_action_strength("steer_right"), 1.0 if touch_right else 0.0) - maxf(Input.get_action_strength("steer_left"), 1.0 if touch_left else 0.0)
 	steer = direction if absf(direction) > 0.1 else steer
 	if absf(direction) < 0.1:
 		steer = move_toward(steer, 0.0, delta * 2.8)
@@ -140,9 +142,11 @@ func _process(delta: float) -> void:
 	fare_income += int(movement * 0.12)
 	# Recycle road tiles behind the vehicle to keep the route continuous.
 	for segment in road_segments:
-		if segment.position.z > player.position.z + ROAD_SEGMENT_LENGTH:
-			var farthest := player.position.z - ROAD_SEGMENT_LENGTH * float(ROAD_SEGMENT_COUNT - 1) - 40.0
-			segment.position.z = farthest
+		if segment.position.z > player.position.z + ROAD_SEGMENT_LENGTH * 0.5:
+			var farthest_z := road_segments[0].position.z
+			for other_segment in road_segments:
+				farthest_z = minf(farthest_z, other_segment.position.z)
+			segment.position.z = farthest_z - ROAD_SEGMENT_LENGTH
 	# Traffic and collectibles stay in world space; remove them once passed.
 	for item in objects:
 		if not is_instance_valid(item):
@@ -247,7 +251,7 @@ func _build_roadside() -> void:
 	for side in [-1, 1]:
 		for i in range(36):
 			var post_z := -float(i) * 13.0 - 5.0
-			var post := _box(self, Vector3(float(side) * 6.1, 0.65, post_z), Vector3(0.12, 1.3, 0.12), Color("#e8e5d8"))
+			_box(self, Vector3(float(side) * 6.1, 0.65, post_z), Vector3(0.12, 1.3, 0.12), Color("#e8e5d8"))
 			_box(self, Vector3(float(side) * 6.1, 0.85, post_z), Vector3(0.14, 0.25, 0.14), Color("#f4b72e"))
 		for i in range(12):
 			var shelter_z := -float(i) * 42.0 - 24.0
@@ -454,10 +458,10 @@ func _build_hud() -> void:
 	var boost := _new_button("⚡ NITRO")
 	for button in [left, right, gas, brake, boost]:
 		controls.add_child(button)
-	left.button_down.connect(func(): steer = -1.0)
-	left.button_up.connect(func(): steer = 0.0)
-	right.button_down.connect(func(): steer = 1.0)
-	right.button_up.connect(func(): steer = 0.0)
+	left.button_down.connect(func(): touch_left = true)
+	left.button_up.connect(func(): touch_left = false)
+	right.button_down.connect(func(): touch_right = true)
+	right.button_up.connect(func(): touch_right = false)
 	gas.button_down.connect(func(): touch_throttle = true)
 	gas.button_up.connect(func(): touch_throttle = false)
 	brake.button_down.connect(func(): touch_brake = true)
@@ -565,6 +569,8 @@ func _restart() -> void:
 	brake_input = 0.0
 	touch_throttle = false
 	touch_brake = false
+	touch_left = false
+	touch_right = false
 	steer = 0
 	lateral_velocity = 0.0
 	nitro_pressed = false
