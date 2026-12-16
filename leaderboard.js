@@ -14,7 +14,25 @@ async function connect(){
   client=createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true}});
   const {data,error}=await client.auth.getSession();if(error)throw error;
   if(!data.session){const sign=await client.auth.signInAnonymously();if(sign.error)throw sign.error;}
-  ready=true;setStatus('Connected to global MA3 KENYA scores.');await refresh();
+  ready=true;setStatus('Connected to global MA3 KENYA scores.');
+  // Import this device's existing best score once, so earlier local play is
+  // not lost when the online leaderboard is first enabled.
+  try {
+   const {data:{user}}=await client.auth.getUser();
+   const career=JSON.parse(localStorage.getItem('ma3kenya_career_v1')||'{}');
+   const savedBest=Math.max(0,Math.floor(Number(career.best)||0));
+   const marker='ma3_leaderboard_imported_'+(user?.id||'');
+   if(user&&savedBest>0&&!localStorage.getItem(marker)){
+    const display_name=(nameInput?.value||'Nganya Driver').trim().slice(0,18)||'Nganya Driver';
+    const {error:importError}=await client.from('ma3_leaderboard_scores').insert({
+     user_id:user.id,display_name,score:savedBest,route:'Previous local best',mode:'Career record'
+    });
+    if(importError)throw importError;
+    localStorage.setItem(marker,'1');
+    setStatus('Your previous best of '+savedBest.toLocaleString()+' points has been added to the global leaderboard.');
+   }
+  } catch(importError) { console.warn('Previous local score import:',importError); }
+  await refresh();
  }catch(e){setStatus('Leaderboard connection: '+(e.message||'setup incomplete')+'. Enable Anonymous Sign-Ins in Supabase Auth.');}
 }
 async function refresh(){
