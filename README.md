@@ -53,3 +53,20 @@ GitHub Actions runs a headless Godot editor import/parse check on pushes and pul
 4. Add police pursuit, stunt challenges, passenger route missions and streamer challenge mode.
 5. Add Android and Web export pipelines and test on real devices.
 6. Explore online leaderboards and multiplayer after the core game is stable.
+
+
+## December 2026 driving-engine upgrade
+
+The browser build now includes:
+- Speed-sensitive steering with lateral momentum, tyre-grip damping, acceleration, braking and nitro response.
+- A suspension/jump response and wheel rotation linked to vehicle speed.
+- Traffic collision checks based on actual distance and lane overlap; near misses award points instead of causing false crashes.
+- Police pursuit pressure that can close distance, intercept the player, or be escaped by opening a gap.
+- Lower render resolution, disabled real-time shadows and reduced antialiasing on phone-sized/mobile devices; desktop keeps a higher quality profile.
+- Route scenery, collectible points, route progression and local career saves remain in place.
+
+### Asset and release honesty
+
+The player vehicle is still a custom procedural Three.js Nganya-inspired 3D mesh. It is not yet a downloaded, artist-authored, photogrammetry-quality Kenyan matatu GLB. The Sketchfab “Kenyan Bus/Nganya” model by oluocharnold2005 is CC BY, but its listing explicitly says it has no textures or interior; it still needs a proper asset import/rigging and visual QA pass before replacing the player vehicle. Do not describe the current procedural vehicle as that artist's model.
+
+The game has not yet passed physical Android-device performance and gameplay testing. GitHub Actions checks validate the project/build, not real-world touch feel, frame rate or visual quality.
