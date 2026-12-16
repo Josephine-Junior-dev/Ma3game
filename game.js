@@ -278,7 +278,7 @@ function spawnTraffic(){
  g.position.set([-3,0,3][Math.floor(Math.random()*3)],0,-105);scene.add(g);traffic.push(g);
 }
 function spawnCoin(){let m=new THREE.Mesh(new THREE.TorusGeometry(.48,.13,8,18),mat(0xffd33d,.3));m.position.set([-3,0,3][Math.floor(Math.random()*3)],1.25,-105);scene.add(m);coins.push(m)}
-let active=false,over=false,speed=0,distance=0,steer=0,gas=false,brake=false,spawn=0,coinSpawn=3;
+let active=false,over=false,paused=false,speed=0,distance=0,steer=0,gas=false,brake=false,spawn=0,coinSpawn=3;
 let nitro=100,score=0,combo=0,comboTimer=0,jumpTime=0,policeAlert=0,police=null,policeSiren=null,shake=0;
 // Fixed-step-friendly arcade vehicle dynamics: throttle, braking, grip and lateral momentum.
 let lateralVelocity=0,heading=0,engineVelocity=20,policePressure=0,policeEscaped=0,routeTime=0;
@@ -311,9 +311,9 @@ function start(){
  const unlockCost={purple:0,red:2500,blue:6000,gold:12000}[selectedLivery]||0;
  if(career.bank<unlockCost)selectedLivery='purple';
  routeGoal=(ROUTES[selectedRoute]||ROUTES.nairobi).goal;buildRoute();applyLivery();
- active=true;over=false;speed=20;engineVelocity=20;lateralVelocity=0;heading=0;distance=0;score=0;combo=0;nitro=100;policeAlert=0;policePressure=0;policeEscaped=0;jumpTime=0;routeTime=0;spawn=0;coinSpawn=2;van.position.y=0;van.position.x=0;van.rotation.set(0,0,0);if(police)scene.remove(police);police=null;ramps.splice(0).forEach(r=>scene.remove(r));traffic.splice(0).forEach(x=>scene.remove(x));coins.splice(0).forEach(x=>scene.remove(x));$('#start').classList.add('hidden');$('#end').classList.add('hidden');const rh=document.getElementById('routeName');if(rh)rh.textContent=ROUTES[selectedRoute].name+' · '+({classic:'CLASSIC',police:'POLICE SURVIVAL',stunt:'STUNT FRENZY',time:'TIME TRIAL'}[selectedMode]||'CLASSIC');updateHud();}
+ active=true;over=false;paused=false;document.getElementById('pauseOverlay')?.classList.add('hidden');const pauseBtn=document.getElementById('pauseBtn');if(pauseBtn)pauseBtn.hidden=false;speed=20;engineVelocity=20;lateralVelocity=0;heading=0;distance=0;score=0;combo=0;nitro=100;policeAlert=0;policePressure=0;policeEscaped=0;jumpTime=0;routeTime=0;spawn=0;coinSpawn=2;van.position.y=0;van.position.x=0;van.rotation.set(0,0,0);if(police)scene.remove(police);police=null;ramps.splice(0).forEach(r=>scene.remove(r));traffic.splice(0).forEach(x=>scene.remove(x));coins.splice(0).forEach(x=>scene.remove(x));$('#start').classList.add('hidden');$('#end').classList.add('hidden');const rh=document.getElementById('routeName');if(rh)rh.textContent=ROUTES[selectedRoute].name+' · '+({classic:'CLASSIC',police:'POLICE SURVIVAL',stunt:'STUNT FRENZY',time:'TIME TRIAL'}[selectedMode]||'CLASSIC');updateHud();}
 function crash(completed=false){
- active=false;over=true;
+ active=false;over=true;paused=false;document.getElementById('pauseOverlay')?.classList.add('hidden');const pauseBtn=document.getElementById('pauseBtn');if(pauseBtn)pauseBtn.hidden=true;
  const reward=Math.max(0,Math.floor(score*(completed?1.25:.25)));
  career.bank+=reward;career.best=Math.max(career.best,score);if(completed)career.clears++;
  saveCareer();refreshCareerMenu();
@@ -336,6 +336,18 @@ musicVolume?.addEventListener('input',setMusicVolume);
 function startEngine(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=audioCtx||new AC();audioCtx.resume();if(engineOsc)return;engineOsc=audioCtx.createOscillator();engineFilter=audioCtx.createBiquadFilter();engineGain=audioCtx.createGain();engineOsc.type='sawtooth';engineOsc.frequency.value=48;engineFilter.type='lowpass';engineFilter.frequency.value=150;engineGain.gain.value=.0001;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start();}
 function updateEngineSound(){if(!engineOsc||!audioCtx)return;const moving=active&&!over;const hz=42+Math.min(speed||0,180)*.72;engineOsc.frequency.setTargetAtTime(hz,audioCtx.currentTime,.08);engineFilter.frequency.setTargetAtTime(110+Math.min(speed||0,180)*3,audioCtx.currentTime,.1);engineGain.gain.setTargetAtTime(moving?.055:.0001,audioCtx.currentTime,.12);}
 $('#hornBtn').onclick=()=>{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=audioCtx||new AC();audioCtx.resume();const t=audioCtx.currentTime;[392,494].forEach((hz,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='square';o.frequency.value=hz;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.16,t+.025);g.gain.setTargetAtTime(.0001,t+.32+i*.015,.035);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.55);});};
+function setPaused(value){
+ if(over||!document.getElementById('pauseBtn'))return;
+ paused=!!value;active=!paused;
+ document.getElementById('pauseOverlay')?.classList.toggle('hidden',!paused);
+ const b=document.getElementById('pauseBtn');b.textContent=paused?'▶ RESUME':'Ⅱ PAUSE';
+ if(paused){gas=false;brake=false;nitroHeld=false;steer=0;}
+ updateEngineSound();
+}
+document.getElementById('pauseBtn')?.addEventListener('click',()=>setPaused(!paused));
+document.getElementById('resumeBtn')?.addEventListener('click',()=>setPaused(false));
+document.getElementById('quitBtn')?.addEventListener('click',()=>{if(paused)crash(false);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)setPaused(true);});
 window.__ma3StartGame=()=>{start();startEngine();updateEngineSound();};
 if(ma3StartRequested) window.__ma3StartGame();
 $('#againBtn').onclick=()=>{start();if(!musicOn)startMusic()};
