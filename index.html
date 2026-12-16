@@ -9,7 +9,7 @@
 <div id="game"></div>
 <header class="hud">
  <div class="brand">🇰🇪 MA3 <span>KENYA</span><small>MATATU MAYHEM</small></div>
- <div class="stats"><b id="speed">0 <small>KM/H</small></b><b id="points">0 PTS</b><b id="distance">0 m</b><b id="score">SCORE 0</b></div>
+ <div class="stats"><button id="pauseBtn" type="button" class="pause-btn" hidden>Ⅱ PAUSE</button><b id="speed">0 <small>KM/H</small></b><b id="points">0 PTS</b><b id="distance">0 m</b><b id="score">SCORE 0</b></div>
 </header>
 <div id="start" class="overlay">
  <div class="card"><div class="eyebrow">WELCOME TO THE STREETS</div><h1>NAIROBI CHAOS.<br><em>GO FULL SEND.</em></h1><p>Build your reputation on Kenya's roads. Complete routes, beat your best score and unlock new Nganya liveries. Free to play — skill earns every point.</p>
@@ -19,6 +19,7 @@
 <div class="career-stats"><span>BANKED POINTS <b id="bankedPoints">0</b></span><span>BEST SCORE <b id="bestScore">0</b></span><span>ROUTES CLEARED <b id="routesCleared">0</b></span></div>
 <button id="startBtn">START YOUR ROUTE</button><small>Earn points. Chain combos. Dodge traffic. Hit ramps. Escape the cops.</small></div>
 </div>
+<div id="pauseOverlay" class="overlay hidden"><div class="card"><div class="eyebrow">TAKE A BREATHER</div><h1>GAME PAUSED</h1><p>Your route is waiting. Resume when you are ready.</p><button id="resumeBtn" type="button">RESUME DRIVING</button><button id="quitBtn" type="button" class="secondary-btn">END THIS RUN</button></div></div>
 <div id="end" class="overlay hidden"><div class="card"><div class="eyebrow">RUN OVER</div><h1>POLE SANA!</h1><p id="result">You crashed.</p><button id="againBtn">DRIVE AGAIN</button></div></div>
 <div id="policeAlert">🚨 POLICE CHASE — KEEP MOVING!</div>
 <div id="missionHud" class="mission-hud"><b id="routeName">NAIROBI CBD RUN</b><span id="missionText">ROUTE GOAL · 1,200 m</span><div class="mission-track"><i id="missionProgress"></i></div><span id="comboText">COMBO x1</span><span id="bankText">BANK 0 PTS</span></div><div class="bottom">
