@@ -12,34 +12,15 @@
  <div class="stats"><b id="speed">0 <small>KM/H</small></b><b id="points">0 PTS</b><b id="distance">0 m</b><b id="score">SCORE 0</b></div>
 </header>
 <div id="start" class="overlay">
- <div class="card"><div class="eyebrow">WELCOME TO THE STREETS</div><h1>NAIROBI CHAOS.<br><em>GO FULL SEND.</em></h1><p>Drive your matatu through the Rift Valley. Dodge traffic, hit stunt ramps, outrun the police, collect points, pull off wild stunts and survive the police chase.</p><button id="startBtn">PLAY NOW</button><small>Earn points. Chain combos. Dodge traffic. Hit ramps. Escape the cops.</small><button id="showNganyaBtn" class="secondary-btn" type="button">VIEW KENYAN NGANYA MODEL</button></div>
+ <div class="card"><div class="eyebrow">WELCOME TO THE STREETS</div><h1>NAIROBI CHAOS.<br><em>GO FULL SEND.</em></h1><p>Drive your matatu through the Rift Valley. Dodge traffic, hit stunt ramps, outrun the police, collect points, pull off wild stunts and survive the police chase.</p><button id="startBtn">PLAY NOW</button><small>Earn points. Chain combos. Dodge traffic. Hit ramps. Escape the cops.</small></div>
 </div>
-<div id="nganyaShowroom" class="overlay hidden showroom"><div class="showroom-card"><div class="showroom-head"><div><span class="eyebrow">KENYAN MATATU REFERENCE</span><h2>NGANYA 3D SHOWROOM</h2></div><button id="closeShowroom" type="button" aria-label="Close showroom">✕</button></div><div class="sketchfab-frame"><iframe title="Kenyan Bus / Nganya 3D model by oluocharnold2005" src="https://sketchfab.com/models/ba7429ec5c534804bcf02f88f631dd8b/embed?autostart=0&ui_theme=dark" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe></div><p>Community-created Isuzu NQR-style Kenyan matatu model by oluocharnold2005. This is an interactive reference preview; it is not yet the vehicle being driven in the game. The creator states that this model has no textures or interior.</p><a href="https://sketchfab.com/3d-models/kenyan-bus-nganya-ba7429ec5c534804bcf02f88f631dd8b" target="_blank" rel="noopener noreferrer">View model and creator details on Sketchfab ↗</a><small>Creative Commons Attribution (CC BY) — credit the creator when reusing the downloadable model.</small>
-<div style="margin-top:18px;text-align:left">
- <h3 style="color:#fff;margin:0 0 10px;font-size:16px">REAL KENYAN NGANYA & MATATU REFERENCES</h3>
- <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
-  <a href="https://commons.wikimedia.org/wiki/File:Decorated_Matatu_minibus_in_Nairobi_CBD.jpg" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:none;font-size:11px"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Decorated_Matatu_minibus_in_Nairobi_CBD.jpg" alt="Colourfully decorated Kenyan matatu in Nairobi CBD" loading="lazy" style="width:100%;height:130px;object-fit:cover;border-radius:8px"><span>Decorated Nairobi CBD matatu · Spartan Photography Kenya · CC BY 4.0</span></a>
-  <a href="https://commons.wikimedia.org/wiki/File:A_colorful_matatu_in_Nairobi,_Kenya,_during_rush_hour.jpg" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:none;font-size:11px"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/A_colorful_matatu_in_Nairobi,_Kenya,_during_rush_hour.jpg" alt="Colourful decorated matatu driving through Nairobi" loading="lazy" style="width:100%;height:130px;object-fit:cover;border-radius:8px"><span>Nairobi rush-hour matatu · AEira-WMF · CC BY 4.0</span></a>
-  <a href="https://commons.wikimedia.org/wiki/File:KiXX_matatu_at_a_busy_Nairobi_intersection.jpg" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:none;font-size:11px"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/KiXX_matatu_at_a_busy_Nairobi_intersection.jpg" alt="KiXX decorated matatu at Nairobi intersection" loading="lazy" style="width:100%;height:130px;object-fit:cover;border-radius:8px"><span>KiXX custom graffiti matatu · CC BY-SA 4.0</span></a>
-  <a href="https://commons.wikimedia.org/wiki/File:Matatu_on_road_outside_Nairobi,_KE.jpg" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:none;font-size:11px"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Matatu_on_road_outside_Nairobi,_KE.jpg" alt="Purple Kenyan matatu on Kiambu Road" loading="lazy" style="width:100%;height:130px;object-fit:cover;border-radius:8px"><span>Matatu on Kiambu Road · Daniel Case · CC BY-SA 4.0</span></a>
- </div>
- <p style="font-size:11px;color:#c6d2dc;line-height:1.4;margin:8px 0 0">Actual photographs of decorated Kenyan matatus/Nganyas—not ordinary commuter buses. These are visual references, not yet the drivable 3D vehicle.</p>
-</div></div></div></div><div id="end" class="overlay hidden"><div class="card"><div class="eyebrow">RUN OVER</div><h1>POLE SANA!</h1><p id="result">You crashed.</p><button id="againBtn">DRIVE AGAIN</button></div></div>
+<div id="end" class="overlay hidden"><div class="card"><div class="eyebrow">RUN OVER</div><h1>POLE SANA!</h1><p id="result">You crashed.</p><button id="againBtn">DRIVE AGAIN</button></div></div>
 <div id="policeAlert">🚨 POLICE CHASE — KEEP MOVING!</div><div class="bottom">
  <div class="drive-controls"><div id="steeringControl" class="steering-control" role="slider" aria-label="Steering wheel" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><div id="touchWheel" class="touch-wheel"><i></i><b></b><span></span></div><small>STEER</small></div><button data-steer="-1" class="fallback-steer">◀</button><button data-steer="1" class="fallback-steer">▶</button></div>
  <div class="pedals"><button id="brake">BRAKE</button><button id="gas">ACCELERATE</button><button id="nitroBtn">⚡ NITRO</button></div>
 </div>
 <audio id="soundtrack" preload="none" loop></audio><div class="sound-controls"><button id="musicBtn" type="button">▶ PLAY MUSIC</button><label id="musicFileLabel" class="music-file-label" for="musicFile">＋ ADD GENGETONE / AFROBEATS</label><input id="musicFile" type="file" accept="audio/mpeg,audio/mp3,audio/ogg,audio/wav,audio/*"><label class="volume-control">VOL <input id="musicVolume" type="range" min="0" max="100" value="65"><span id="volumeLabel">65%</span></label><button id="hornBtn" type="button">📢 HORN</button></div>
 <div class="tip" id="tip">A / D or ← / → to steer · W / ↑ accelerate · S / ↓ brake</div>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-  const openButton = document.getElementById("showNganyaBtn");
-  const closeButton = document.getElementById("closeShowroom");
-  const viewer = document.getElementById("nganyaShowroom");
-  if (openButton && viewer) openButton.addEventListener("click", () => viewer.classList.remove("hidden"));
-  if (closeButton && viewer) closeButton.addEventListener("click", () => viewer.classList.add("hidden"));
-  if (viewer) viewer.addEventListener("click", event => { if (event.target === viewer) viewer.classList.add("hidden"); });
-});
-</script>
+
 <script type="module" src="game.js"></script>
 </body></html>
