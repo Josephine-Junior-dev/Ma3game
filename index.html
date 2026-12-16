@@ -12,10 +12,15 @@
  <div class="stats"><b id="speed">0 <small>KM/H</small></b><b id="points">0 PTS</b><b id="distance">0 m</b><b id="score">SCORE 0</b></div>
 </header>
 <div id="start" class="overlay">
- <div class="card"><div class="eyebrow">WELCOME TO THE STREETS</div><h1>NAIROBI CHAOS.<br><em>GO FULL SEND.</em></h1><p>Drive your matatu through the Rift Valley. Dodge traffic, hit stunt ramps, outrun the police, collect points, pull off wild stunts and survive the police chase.</p><button id="startBtn">PLAY NOW</button><small>Earn points. Chain combos. Dodge traffic. Hit ramps. Escape the cops.</small></div>
+ <div class="card"><div class="eyebrow">WELCOME TO THE STREETS</div><h1>NAIROBI CHAOS.<br><em>GO FULL SEND.</em></h1><p>Build your reputation on Kenya's roads. Complete routes, beat your best score and unlock new Nganya liveries. Free to play — skill earns every point.</p>
+<label class="menu-label">CHOOSE YOUR ROUTE<select id="routeChoice"><option value="nairobi">NAIROBI CBD RUN · Traffic challenge</option><option value="rift">RIFT VALLEY HIGHWAY · Mountain run</option><option value="forest">ABERDARE FOREST ROAD · Curves & ramps</option></select></label>
+<label class="menu-label">CHOOSE YOUR NGANYA<select id="liveryChoice"><option value="purple">PURPLE 254 · Starter</option><option value="red">RED HOT · Unlock at 2,500 points</option><option value="blue">CYAN STORM · Unlock at 6,000 points</option><option value="gold">GOLD EDITION · Unlock at 12,000 points</option></select></label>
+<div class="career-stats"><span>BANKED POINTS <b id="bankedPoints">0</b></span><span>BEST SCORE <b id="bestScore">0</b></span><span>ROUTES CLEARED <b id="routesCleared">0</b></span></div>
+<button id="startBtn">START YOUR ROUTE</button><small>Earn points. Chain combos. Dodge traffic. Hit ramps. Escape the cops.</small></div>
 </div>
 <div id="end" class="overlay hidden"><div class="card"><div class="eyebrow">RUN OVER</div><h1>POLE SANA!</h1><p id="result">You crashed.</p><button id="againBtn">DRIVE AGAIN</button></div></div>
-<div id="policeAlert">🚨 POLICE CHASE — KEEP MOVING!</div><div class="bottom">
+<div id="policeAlert">🚨 POLICE CHASE — KEEP MOVING!</div>
+<div id="missionHud" class="mission-hud"><b id="routeName">NAIROBI CBD RUN</b><span id="missionText">ROUTE GOAL · 1,200 m</span><div class="mission-track"><i id="missionProgress"></i></div><span id="comboText">COMBO x1</span><span id="bankText">BANK 0 PTS</span></div><div class="bottom">
  <div class="drive-controls"><div id="steeringControl" class="steering-control" role="slider" aria-label="Steering wheel" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><div id="touchWheel" class="touch-wheel"><i></i><b></b><span></span></div><small>STEER</small></div><button data-steer="-1" class="fallback-steer">◀</button><button data-steer="1" class="fallback-steer">▶</button></div>
  <div class="pedals"><button id="brake">BRAKE</button><button id="gas">ACCELERATE</button><button id="nitroBtn">⚡ NITRO</button></div>
 </div>
