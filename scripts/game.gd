@@ -42,6 +42,7 @@ var best_distance := 0.0
 var engine_level := 0
 var tyre_level := 0
 var nitro := 100.0
+var rolling_wheels: Array[Node3D] = []
 
 func _ready() -> void:
 	rng.randomize()
@@ -75,8 +76,7 @@ func _process(delta: float) -> void:
 	player.position.x = clampf(player.position.x + steer * (5.0 + tyre_level * 0.8) * delta, -3.5, 3.5)
 	player.rotation.z = lerpf(player.rotation.z, -steer * 0.12, delta * 5.0)
 
-	var movement := speed * delta
-	distance += movement
+	for wheel in rolling_wheels:\n\t\twheel.rotate_x(speed * delta * 0.11)\n\tvar movement := speed * delta\n	distance += movement
 	best_distance = maxf(best_distance, distance)
 	fuel = maxf(0.0, fuel - movement * 0.012)
 	cash += int(movement * 0.35)
@@ -158,17 +158,106 @@ func _build_player() -> void:
 	player = Node3D.new()
 	player.position = Vector3(0, 0, 5)
 	add_child(player)
-	_box(player, Vector3(0, 1.05, 0), Vector3(2.0, 1.35, 3.7), Color("#f4a900"))
-	_box(player, Vector3(0, 1.85, -0.12), Vector3(1.78, 0.78, 2.0), Color("#182e3a"))
-	_box(player, Vector3(0, 0.52, -1.88), Vector3(2.05, 0.22, 0.18), Color("#202020"))
-	_box(player, Vector3(0, 0.58, 1.88), Vector3(2.05, 0.22, 0.18), Color("#202020"))
-	for x in [-1.0, 1.0]:
-		for z in [-1.2, 1.2]:
-			_box(player, Vector3(x, 0.48, z), Vector3(0.3, 0.7, 0.72), Color("#171717"))
+
+	# Long Kenyan matatu body, bumpers, lower skirts and roofline.
+	_box(player, Vector3(0, 1.05, 0), Vector3(2.12, 1.38, 4.35), Color("#5b176f"))
+	_box(player, Vector3(0, 0.48, 0), Vector3(2.18, 0.28, 4.42), Color("#17191f"))
+	_box(player, Vector3(0, 1.78, -0.18), Vector3(1.98, 0.12, 3.65), Color("#1b2430"))
+	_box(player, Vector3(0, 0.69, -2.19), Vector3(2.2, 0.28, 0.16), Color("#252b32"))
+	_box(player, Vector3(0, 0.68, 2.19), Vector3(2.2, 0.28, 0.16), Color("#252b32"))
+
+	# Front windscreen, rear glass and side glazing.
+	_box(player, Vector3(0, 1.83, 1.68), Vector3(1.72, 0.78, 0.045), Color("#72c8dc"))
+	_box(player, Vector3(0, 1.83, -1.78), Vector3(1.72, 0.72, 0.045), Color("#263c4a"))
+	for side in [-1.0, 1.0]:
+		for z in [-1.18, -0.35, 0.48, 1.22]:
+			_box(player, Vector3(side * 1.075, 1.72, z), Vector3(0.035, 0.66, 0.68), Color("#a3e4ec"))
+			_box(player, Vector3(side * 1.1, 1.72, z + 0.38), Vector3(0.055, 0.78, 0.045), Color("#d5dce0"))
+		_box(player, Vector3(side * 1.11, 1.08, 0), Vector3(0.06, 0.12, 3.85), Color("#f5bd27"))
+		_box(player, Vector3(side * 1.18, 1.3, 1.45), Vector3(0.32, 0.12, 0.42), Color("#20252b"))
+		_box(player, Vector3(side * 1.29, 1.35, 1.48), Vector3(0.04, 0.2, 0.28), Color("#9bdde8"))
+
+	# Cabin floor, right-hand-drive cockpit and passenger seating.
+	_box(player, Vector3(0, 1.12, 0), Vector3(1.82, 0.08, 3.45), Color("#30343a"))
+	_box(player, Vector3(0.58, 1.48, 1.12), Vector3(0.66, 0.12, 0.42), Color("#171b22"))
+	_box(player, Vector3(0.58, 1.69, 1.28), Vector3(0.62, 0.42, 0.12), Color("#242b35"))
+	_box(player, Vector3(0.58, 1.58, 1.02), Vector3(0.04, 0.38, 0.04), Color("#c4cbd0"))
+	_box(player, Vector3(0.58, 1.92, 1.08), Vector3(0.04, 0.04, 0.34), Color("#e0e4e8"))
+	for row in range(3):
+		var z := 0.58 - float(row) * 0.82
+		for x in [-0.48, 0.38]:
+			_box(player, Vector3(x, 1.36, z), Vector3(0.62, 0.12, 0.48), Color("#c3266c"))
+			_box(player, Vector3(x, 1.59, z - 0.18), Vector3(0.62, 0.42, 0.12), Color("#e04a86"))
+			_box(player, Vector3(x, 1.82, z - 0.19), Vector3(0.38, 0.12, 0.08), Color("#242b35"))
+
+	# Roof speaker wall, twin subwoofers and illuminated roof bars.
+	for x in [-0.58, 0.58]:
+		_box(player, Vector3(x, 2.18, -1.25), Vector3(0.68, 0.2, 0.42), Color("#11151b"))
+		var speaker := _sphere(0.17, Color("#19d9ed"))
+		speaker.position = Vector3(x, 2.2, -1.02)
+		player.add_child(speaker)
+	for x in [-0.48, 0.48]:
+		_box(player, Vector3(x, 2.03, 0.35), Vector3(0.34, 0.1, 0.34), Color("#090d12"))
+	_box(player, Vector3(0, 2.25, 0), Vector3(1.65, 0.045, 3.2), Color("#18d8e8"))
+	_box(player, Vector3(0, 2.28, -1.96), Vector3(1.55, 0.08, 0.18), Color("#f4bd28"))
+
+	# Bright front lamps, rear lamps, route board and custom livery panels.
+	for x in [-0.72, 0.72]:
+		_box(player, Vector3(x, 0.99, 2.22), Vector3(0.42, 0.25, 0.06), Color("#fff0b0"))
+		_box(player, Vector3(x, 0.99, -2.22), Vector3(0.34, 0.22, 0.06), Color("#ed174c"))
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(x, 1.0, 2.35)
+		lamp.light_color = Color("#ffe7a0")
+		lamp.light_energy = 0.8
+		lamp.omni_range = 8.0
+		player.add_child(lamp)
+	_box(player, Vector3(0, 2.24, 1.96), Vector3(1.5, 0.22, 0.12), Color("#090e17"))
+	_box(player, Vector3(0, 2.25, 2.035), Vector3(1.28, 0.045, 0.025), Color("#ffd52f"))
+	_box(player, Vector3(0, 1.08, -2.24), Vector3(1.5, 0.12, 0.04), Color("#20d9ee"))
+
+	# Four animated wheel assemblies with tyre, chrome rim, hub and bolts.
+	for side in [-1.0, 1.0]:
+		for z in [-1.42, 1.42]:
+			var wheel := Node3D.new()
+			wheel.position = Vector3(side * 1.08, 0.48, z)
+			player.add_child(wheel)
+			rolling_wheels.append(wheel)
+			var tyre_mesh := CylinderMesh.new()
+			tyre_mesh.top_radius = 0.43
+			tyre_mesh.bottom_radius = 0.43
+			tyre_mesh.height = 0.24
+			tyre_mesh.radial_segments = 28
+			var tyre := MeshInstance3D.new()
+			tyre.mesh = tyre_mesh
+			tyre.rotation.z = PI / 2.0
+			var rubber := StandardMaterial3D.new()
+			rubber.albedo_color = Color("#111318")
+			rubber.roughness = 0.98
+			tyre.material_override = rubber
+			wheel.add_child(tyre)
+			var rim_mesh := CylinderMesh.new()
+			rim_mesh.top_radius = 0.27
+			rim_mesh.bottom_radius = 0.27
+			rim_mesh.height = 0.255
+			rim_mesh.radial_segments = 24
+			var rim := MeshInstance3D.new()
+			rim.mesh = rim_mesh
+			rim.rotation.z = PI / 2.0
+			var chrome := StandardMaterial3D.new()
+			chrome.albedo_color = Color("#c7d3dc")
+			chrome.metallic = 0.85
+			chrome.roughness = 0.22
+			rim.material_override = chrome
+			wheel.add_child(rim)
+			var hub := _sphere(0.13, Color("#f4bd28"))
+			hub.position.x = side * 0.14
+			wheel.add_child(hub)
+
 	var nameplate := Label3D.new()
-	nameplate.text = "MA3 KENYA"
-	nameplate.font_size = 32
-	nameplate.position = Vector3(0, 2.4, 1.95)
+	nameplate.text = "MA3 KENYA  •  254"
+	nameplate.font_size = 30
+	nameplate.modulate = Color("#fff2a8")
+	nameplate.position = Vector3(0, 2.45, 2.12)
 	nameplate.rotation_degrees.y = 180
 	player.add_child(nameplate)
 
