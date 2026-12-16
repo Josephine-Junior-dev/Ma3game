@@ -53,6 +53,13 @@ var nitro_pressed := false
 var touch_throttle := false
 var touch_brake := false
 var camera_base_fov := 72.0
+var challenge_mode := "CLASSIC RUN"
+var challenge_elapsed := 0.0
+var challenge_score := 0
+var police_pressure := 0.0
+var police_spawn_timer := 18.0
+var event_label: Label
+var challenge_button: Button
 
 func _ready() -> void:
 	rng.randomize()
@@ -62,6 +69,7 @@ func _ready() -> void:
 	_build_player()
 	_build_camera()
 	_build_hud()
+	message_label.text = "MA3 KENYA • %s • HOLD W / ACCELERATE TO DRIVE" % challenge_mode
 
 func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(player):
@@ -109,6 +117,21 @@ func _process(delta: float) -> void:
 	for wheel in rolling_wheels:
 		wheel.rotate_x(speed * delta * 0.11)
 	var movement := speed / 3.6 * delta
+	challenge_elapsed += delta
+	if challenge_mode == "TIME TRIAL" and challenge_elapsed >= 90.0:
+		game_over = true
+		message_label.text = "90-SECOND CHALLENGE OVER • SCORE %d • TAP RESTART" % challenge_score
+	if challenge_mode == "STUNT FRENZY":
+		challenge_score += int(maxf(0.0, absf(steer) * speed - 18.0) * delta)
+	if challenge_mode == "POLICE SURVIVAL":
+		police_pressure = minf(100.0, police_pressure + delta * 1.1)
+		police_spawn_timer -= delta
+		if police_spawn_timer <= 0.0:
+			_spawn_police()
+			police_spawn_timer = rng.randf_range(13.0, 19.0)
+		if police_pressure >= 100.0:
+			game_over = true
+			message_label.text = "POLICE CAUGHT YOU • SCORE %d • RESTART" % challenge_score
 	distance += movement
 	player.position.x = clampf(player.position.x, -4.0, 4.0)
 	best_distance = maxf(best_distance, distance)
@@ -122,7 +145,16 @@ func _process(delta: float) -> void:
 			segment.position.z = farthest
 	# Traffic and collectibles stay in world space; remove them once passed.
 	for item in objects:
-		if is_instance_valid(item) and item.position.z > player.position.z + 18.0:
+		if not is_instance_valid(item):
+			continue
+		if item.get_meta("is_police", false):
+			item.position.z = move_toward(item.position.z, player.position.z + 3.8, (9.0 + police_pressure * 0.10) * delta)
+			item.position.x = move_toward(item.position.x, player.position.x, 2.0 * delta)
+		elif item.get_meta("is_rival", false):
+			item.position.z = move_toward(item.position.z, player.position.z + 45.0, 5.5 * delta)
+			if absf(item.position.z - player.position.z) < 7.0:
+				challenge_score += 2
+		if item.position.z > player.position.z + 25.0 or item.position.z < player.position.z - 100.0:
 			item.queue_free()
 	objects = objects.filter(func(item): return is_instance_valid(item))
 
@@ -147,13 +179,14 @@ func _process(delta: float) -> void:
 	camera.position.x = lerpf(camera.position.x, player.position.x * 0.22, delta * 2.5)
 	camera.position.z = lerpf(camera.position.z, player.position.z + 12.0, delta * 4.0)
 	camera.position.y = lerpf(camera.position.y, player.position.y + 5.0, delta * 3.0)
-	camera.position.z = lerpf(camera.position.z, player.position.z + 7.0, delta * 3.0)
 	camera.fov = lerpf(camera.fov, camera_base_fov + (8.0 if boosting else clampf((speed - BASE_SPEED) * 0.12, 0.0, 5.0)), delta * 2.0)
 	score_label.text = "DISTANCE  %d m" % int(distance)
 	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
 	speed_label.text = "SPEED %d  •  FUEL %.0f%%  •  NITRO %.0f%%" % [int(speed), fuel, nitro]
 	if is_instance_valid(mission_label):
-		mission_label.text = "NEXT ROUTE BONUS: KSh %d  •  %d m remaining" % [route_reward, maxi(0, int(route_goal - distance))]
+		mission_label.text = "%s • %d m to route goal • CHALLENGE SCORE %d" % [challenge_mode, maxi(0, int(route_goal - distance)), challenge_score]
+	if is_instance_valid(event_label):
+		event_label.text = "POLICE HEAT %d%% • %ds LEFT" % [int(police_pressure), maxi(0, 90 - int(challenge_elapsed))]
 
 func _build_environment() -> void:
 	var light := DirectionalLight3D.new()
@@ -365,6 +398,18 @@ func _build_hud() -> void:
 	message_label.add_theme_font_size_override("font_size", 20)
 	hud.add_child(message_label)
 
+	var mode_row := HBoxContainer.new()
+	mode_row.position = Vector2(18, 112)
+	mode_row.add_theme_constant_override("separation", 6)
+	hud.add_child(mode_row)
+	for mode in ["CLASSIC RUN", "POLICE SURVIVAL", "STUNT FRENZY", "TIME TRIAL"]:
+		var mode_btn := _new_button(mode)
+		mode_btn.custom_minimum_size = Vector2(142, 38)
+		mode_btn.pressed.connect(func(): _set_challenge(mode))
+		mode_row.add_child(mode_btn)
+	event_label = _new_label("POLICE HEAT 0% • 90s LEFT")
+	event_label.position = Vector2(18, 92)
+	hud.add_child(event_label)
 	var controls := HBoxContainer.new()
 	controls.anchor_top = 1.0
 	controls.anchor_right = 1.0
@@ -407,20 +452,47 @@ func _build_hud() -> void:
 
 func _spawn_object() -> void:
 	var lane_x: float = LANES[rng.randi_range(0, 2)]
-	if rng.randf() < 0.35:
+	var roll := rng.randf()
+	if roll < 0.28:
 		var coin := _sphere(0.7, Color("#ffd12b"))
 		coin.position = Vector3(lane_x, 1.1, player.position.z - 65.0)
 		coin.set_meta("is_coin", true)
 		add_child(coin)
 		objects.append(coin)
+	elif roll < 0.50:
+		_make_ai_vehicle(lane_x, player.position.z - 70.0, true, false)
+	elif roll < 0.76:
+		_make_ai_vehicle(lane_x, player.position.z - 65.0, false, false)
 	else:
-		var vehicle := Node3D.new()
-		vehicle.position = Vector3(lane_x, 0, player.position.z - 65.0)
-		vehicle.set_meta("is_hazard", true)
-		add_child(vehicle)
-		_box(vehicle, Vector3(0, 0.85, 0), Vector3(1.8, 1.35, 3.1), Color("#2776b8"))
-		_box(vehicle, Vector3(0, 1.55, -0.15), Vector3(1.45, 0.65, 1.45), Color("#172a35"))
-		objects.append(vehicle)
+		var hazard := _make_ai_vehicle(lane_x, player.position.z - 65.0, false, false)
+		hazard.set_meta("is_hazard", true)
+
+func _make_ai_vehicle(lane_x: float, z_pos: float, rival: bool, police: bool) -> Node3D:
+	var vehicle := Node3D.new()
+	vehicle.position = Vector3(lane_x, 0.0, z_pos)
+	vehicle.set_meta("is_rival", rival)
+	vehicle.set_meta("is_police", police)
+	vehicle.set_meta("is_hazard", not rival and not police)
+	add_child(vehicle)
+	var body_color := Color("#db273b") if police else (Color("#e0a51d") if rival else Color("#2776b8"))
+	_box(vehicle, Vector3(0, 0.85, 0), Vector3(1.9, 1.45, 3.8), body_color)
+	_box(vehicle, Vector3(0, 1.62, -0.15), Vector3(1.52, 0.68, 1.7), Color("#172a35"))
+	for side in [-1.0, 1.0]:
+		for z in [-1.25, 1.25]:
+			var tire := _sphere(0.34, Color("#101216"))
+			tire.scale = Vector3(0.55, 1.0, 1.0)
+			tire.position = Vector3(side * 0.98, 0.43, z)
+			vehicle.add_child(tire)
+	if police:
+		_box(vehicle, Vector3(0, 2.12, 0), Vector3(1.0, 0.16, 0.35), Color("#19a9ff"))
+		vehicle.set_meta("is_hazard", false)
+	objects.append(vehicle)
+	return vehicle
+
+func _spawn_police() -> void:
+	var police := _make_ai_vehicle(player.position.x, player.position.z + 32.0, false, true)
+	police.set_meta("is_hazard", false)
+	message_label.text = "🚨 POLICE PURSUIT! SHAKE THE PATROL!"
 
 func _check_collisions() -> void:
 	for item in objects:
@@ -429,14 +501,27 @@ func _check_collisions() -> void:
 		if absf(item.position.z - player.position.z) < 2.8 and absf(item.position.x - player.position.x) < 1.55:
 			if item.get_meta("is_coin", false):
 				coins += 1
+				challenge_score += 100
 				cash += 150
 				reputation += 1
 				item.queue_free()
+			elif item.get_meta("is_police", false):
+				game_over = true
+				message_label.text = "POLICE INTERCEPTED YOU • RESTART TO TRY AGAIN"
+				_save_progress()
+				return
 			elif item.get_meta("is_hazard", false):
 				game_over = true
 				message_label.text = "CRASH! KSh %d cash • Best: %d m • Tap RESTART" % [cash, int(best_distance)]
 				_save_progress()
 				return
+
+	var restart_dummy := false
+
+func _set_challenge(mode: String) -> void:
+	challenge_mode = mode
+	_restart()
+	message_label.text = "CHALLENGE SELECTED: %s • GO DRIVE!" % mode
 
 func _restart() -> void:
 	for item in objects:
@@ -460,6 +545,10 @@ func _restart() -> void:
 	lateral_velocity = 0.0
 	nitro_pressed = false
 	spawn_timer = 0.8
+	challenge_elapsed = 0.0
+	challenge_score = 0
+	police_pressure = 0.0
+	police_spawn_timer = 10.0
 	game_over = false
 	player.position = Vector3(0, 0, 5)
 	player.rotation = Vector3.ZERO
@@ -683,6 +772,7 @@ func _save_progress() -> void:
 	data.set_value("career", "engine_level", engine_level)
 	data.set_value("career", "tyre_level", tyre_level)
 	data.set_value("career", "parts_stock", parts_stock)
+	data.set_value("career", "challenge_score", challenge_score)
 	data.save("user://ma3_kenya_save.cfg")
 
 func _load_progress() -> void:
