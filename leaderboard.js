@@ -1,6 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-const url=window.MA3_SUPABASE_URL||'';
-const key=window.MA3_SUPABASE_ANON_KEY||'';
+const garageConfig=window.SELLBOT_CONFIG||window.APP_CONFIG||{};
+const url=garageConfig.SUPABASE_URL||'';
+const key=garageConfig.SUPABASE_ANON_KEY||'';
 const status=document.getElementById('boardStatus');
 const list=document.getElementById('leaderboardList');
 const nameInput=document.getElementById('playerName');
@@ -8,7 +9,7 @@ let client=null,ready=false;
 const setStatus=s=>{if(status)status.textContent=s;};
 const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function connect(){
- if(!url||!key||key.includes('PASTE_')){setStatus('Leaderboard setup required: add the Garage Operations publishable/anon key to supabase-config.js.');return;}
+ if(!url||!key||key.includes('YOUR_')||key.includes('PASTE_')){setStatus('Leaderboard configuration is missing. Check the shared Garage Operations config.js.');return;}
  try{
   client=createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true}});
   const {data,error}=await client.auth.getSession();if(error)throw error;
