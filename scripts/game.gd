@@ -59,7 +59,7 @@ var challenge_score := 0
 var police_pressure := 0.0
 var police_spawn_timer := 18.0
 var event_label: Label
-var challenge_button: Button
+
 
 func _ready() -> void:
 	rng.randomize()
@@ -229,6 +229,32 @@ func _build_roadside() -> void:
 				_box(segment, Vector3(x, 0.015, float(z)), Vector3(0.12, 0.025, 3.0), Color("#f3e5a7"))
 		add_child(segment)
 		road_segments.append(segment)
+	# Distant Nairobi skyline, roadside kiosks and Rift Valley-style ridgelines.
+	for side in [-1, 1]:
+		for i in range(16):
+			var building_z := -float(i) * 28.0 - 12.0
+			var building_x := float(side) * rng.randf_range(24.0, 42.0)
+			var height := rng.randf_range(7.0, 24.0)
+			var width := rng.randf_range(5.0, 10.0)
+			var building := Node3D.new()
+			building.position = Vector3(building_x, height * 0.5, building_z)
+			add_child(building)
+			_box(building, Vector3.ZERO, Vector3(width, height, 8.0), [Color("#b7a58a"), Color("#8799a2"), Color("#c5b99e")][rng.randi_range(0, 2)])
+			for floor_index in range(maxi(1, int(height / 3.0))):
+				for window_index in range(2):
+					_box(building, Vector3(-width * 0.25 + float(window_index) * width * 0.5, -height * 0.5 + 1.8 + float(floor_index) * 2.8, 4.06), Vector3(1.0, 1.25, 0.05), Color("#5f91a5"))
+	# Kenyan road furniture: reflector posts, guardrails and occasional bus-stop shelters.
+	for side in [-1, 1]:
+		for i in range(36):
+			var post_z := -float(i) * 13.0 - 5.0
+			var post := _box(self, Vector3(float(side) * 6.1, 0.65, post_z), Vector3(0.12, 1.3, 0.12), Color("#e8e5d8"))
+			_box(self, Vector3(float(side) * 6.1, 0.85, post_z), Vector3(0.14, 0.25, 0.14), Color("#f4b72e"))
+		for i in range(12):
+			var shelter_z := -float(i) * 42.0 - 24.0
+			var shelter_x := float(side) * 8.0
+			_box(self, Vector3(shelter_x, 1.3, shelter_z), Vector3(3.2, 0.12, 1.8), Color("#253b4b"))
+			for support_x in [-1.4, 1.4]:
+				_box(self, Vector3(shelter_x + support_x, 0.65, shelter_z), Vector3(0.12, 1.3, 0.12), Color("#c5cbd0"))
 	for side in [-1, 1]:
 		for i in range(48):
 			var z := -float(i) * 9.0 - 8.0
@@ -445,7 +471,7 @@ func _build_hud() -> void:
 	hud.add_child(restart)
 	var market_button := _new_button("MARKET / GARAGE")
 	market_button.custom_minimum_size = Vector2(170, 48)
-	market_button.position = Vector2(18, 126)
+	market_button.position = Vector2(18, 156)
 	market_button.pressed.connect(_toggle_market)
 	hud.add_child(market_button)
 	_build_market_panel()
@@ -515,8 +541,6 @@ func _check_collisions() -> void:
 				message_label.text = "CRASH! KSh %d cash • Best: %d m • Tap RESTART" % [cash, int(best_distance)]
 				_save_progress()
 				return
-
-	var restart_dummy := false
 
 func _set_challenge(mode: String) -> void:
 	challenge_mode = mode
