@@ -448,3 +448,77 @@ const closeShowroom=document.querySelector('#closeShowroom');
 if(showNganyaBtn&&showroom)showNganyaBtn.addEventListener('click',()=>{showroom.classList.remove('hidden');});
 if(closeShowroom&&showroom)closeShowroom.addEventListener('click',()=>{showroom.classList.add('hidden');});
 if(showroom)showroom.addEventListener('click',e=>{if(e.target===showroom)showroom.classList.add('hidden');});
+
+
+// MA3 KENYA NGANYA BODYWORK PACK — additional geometry on the driven vehicle.
+// These are actual meshes attached to the vehicle, not a photo or showroom viewer.
+(function addNganyaBodywork(){
+ const neon=mat(0x00eaff,.24),pink=mat(0xff2d79,.28),dark=mat(0x080b12,.55);
+ // Deep wheel-arch surrounds and bright fender lips on both sides.
+ for(const side of [-1,1])for(const z of [-1.2,1.2]){
+  const arch=new THREE.Mesh(new THREE.TorusGeometry(.49,.055,8,32,Math.PI),chrome);
+  arch.rotation.z=Math.PI;arch.position.set(side*1.105,.49,z);van.add(arch);
+  box(van,[.08,.09,.72],0x080b12,[side*1.16,.28,z]);
+  box(van,[.12,.08,.54],0xffd52a,[side*1.19,.18,z]);
+ }
+ // Large front destination board with Kenyan route text, illuminated border.
+ const boardCanvas=document.createElement('canvas');boardCanvas.width=1024;boardCanvas.height=256;
+ const bc=boardCanvas.getContext('2d');bc.fillStyle='#080d18';bc.fillRect(0,0,1024,256);
+ bc.strokeStyle='#00eaff';bc.lineWidth=18;bc.strokeRect(12,12,1000,232);
+ bc.fillStyle='#ffd52a';bc.font='900 100px sans-serif';bc.textAlign='center';bc.fillText('NAIROBI 254',512,158);
+ bc.fillStyle='#ffffff';bc.font='bold 42px sans-serif';bc.fillText('MATATU • NGANYA',512,215);
+ const boardTex=new THREE.CanvasTexture(boardCanvas);
+ const routeBoard=new THREE.Mesh(new THREE.PlaneGeometry(1.56,.38),new THREE.MeshBasicMaterial({map:boardTex}));
+ routeBoard.position.set(0,2.18,1.995);van.add(routeBoard);
+ // Windshield centre divider, sun strip, wiper blades and lower glass trim.
+ box(van,[.045,.79,.035],0x9ca8b5,[0,1.78,1.78]);
+ box(van,[1.7,.13,.035],0x10131b,[0,2.08,1.69]);
+ for(const side of [-1,1]){
+  const w=box(van,[.68,.025,.045],0x080b12,[side*.39,1.43,1.93]);w.rotation.z=side*.08;
+  // Side mirror arms and broad mirror housings.
+  tube(van,[side*1.02,1.82,1.54],[side*1.42,2.02,1.64],.045,0xbac5d1);
+  box(van,[.12,.25,.34],0x090d13,[side*1.43,2.05,1.66]);
+  box(van,[.025,.17,.25],0x263e50,[side*1.50,2.05,1.66]);
+  // Raised side body stripe and lower graphic blades.
+  for(let k=0;k<3;k++){
+   const stripe=box(van,[.035,.055,2.75-k*.24],k===0?0xffd52a:k===1?0x00eaff:0xff2d79,[side*1.205,.91+k*.105,-.05]);
+   stripe.rotation.z=side*(k-1)*.025;
+  }
+  // Door pull, sliding-door rail and chrome steps.
+  box(van,[.055,.065,.28],0xe6edf2,[side*1.17,1.36,.73]);
+  box(van,[.045,.035,1.08],0xbac5d1,[side*1.18,1.58,.15]);
+  box(van,[.16,.07,.82],0x161a22,[side*1.22,.36,.73]);
+  // Mudflap behind each rear wheel.
+  box(van,[.06,.42,.38],0x090b10,[side*1.12,.24,-1.55]);
+ }
+ // Bull bar, tow hooks and lower air intake give the front a finished cab face.
+ for(const side of [-1,1]){
+  tube(van,[side*.94,.47,2.02],[side*.94,.83,2.12],.055,0xbac5d1);
+  tube(van,[side*.94,.83,2.12],[side*.72,1.17,2.12],.055,0xbac5d1);
+ }
+ tube(van,[-.94,.47,2.02],[.94,.47,2.02],.055,0xbac5d1);
+ box(van,[.82,.13,.06],0x05080d,[0,.68,2.12]);
+ for(let x of [-.3,-.15,0,.15,.3])box(van,[.045,.1,.025],0x8b9ba8,[x,.68,2.16]);
+ // Roof light pods, raised roof rails and a rear ladder.
+ for(let side of [-1,1]){
+  tube(van,[side*.82,2.23,-1.55],[side*.82,2.34,1.35],.035,0xbac5d1);
+  for(let z of [-1.35,-.65,.05,.75,1.25])box(van,[.07,.045,.045],0xffd52a,[side*.82,2.35,z]);
+ }
+ for(let z of [-1.25,-.9,-.55,-.2])tube(van,[-1.09,1.02,z],[-1.09,1.68,z],.025,0xbac5d1);
+ // Custom rear spoiler end plates and reflective rear chevrons.
+ for(const side of [-1,1]){
+  box(van,[.08,.28,.22],0xff2d79,[side*.92,2.22,-1.7]);
+  const reflector=box(van,[.035,.12,.52],0xffd52a,[side*1.15,.82,-1.99]);reflector.rotation.z=side*.18;
+ }
+ // Distinct side fleet number and route badge as glowing, legible 3D signage.
+ const badgeCanvas=document.createElement('canvas');badgeCanvas.width=512;badgeCanvas.height=256;
+ const bc2=badgeCanvas.getContext('2d');bc2.fillStyle='#090d18';bc2.fillRect(0,0,512,256);
+ bc2.strokeStyle='#ffd52a';bc2.lineWidth=14;bc2.strokeRect(8,8,496,240);
+ bc2.fillStyle='#00eaff';bc2.font='900 132px sans-serif';bc2.textAlign='center';bc2.fillText('254',256,158);
+ bc2.fillStyle='#fff';bc2.font='bold 38px sans-serif';bc2.fillText('NAIROBI',256,214);
+ const badgeTex=new THREE.CanvasTexture(badgeCanvas);
+ for(const side of [-1,1]){
+  const badge=new THREE.Mesh(new THREE.PlaneGeometry(.72,.36),new THREE.MeshBasicMaterial({map:badgeTex}));
+  badge.rotation.y=side*Math.PI/2;badge.position.set(side*1.213,1.72,-1.56);van.add(badge);
+ }
+})();
