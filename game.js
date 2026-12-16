@@ -199,6 +199,61 @@ for(let x of [-.78,.78]){
 }
 
 const traffic=[],coins=[];
+
+// MA3 career progression: saved locally on this device, with no real-money economy.
+const ROUTES={
+ nairobi:{name:'NAIROBI CBD RUN',goal:1200,fog:0x8b9fa6,sky:0x9dbbc8,road:0x30383c},
+ rift:{name:'RIFT VALLEY HIGHWAY',goal:1450,fog:0xa9b6ae,sky:0xb7cbd0,road:0x343a3c},
+ forest:{name:'ABERDARE FOREST ROAD',goal:1100,fog:0x607d70,sky:0x789b91,road:0x293431}
+};
+const careerKey='ma3kenya_career_v1';
+let career={bank:0,best:0,clears:0};
+try{career={...career,...JSON.parse(localStorage.getItem(careerKey)||'{}')}}catch(e){}
+let selectedRoute='nairobi',selectedLivery='purple',routeGoal=1200,routeProps=[];
+const liveries={purple:0x7a16a8,red:0xb71935,blue:0x087f9b,gold:0xa77912};
+function saveCareer(){try{localStorage.setItem(careerKey,JSON.stringify(career))}catch(e){}}
+function refreshCareerMenu(){
+ const ids={bankedPoints:career.bank,bestScore:career.best,routesCleared:career.clears};
+ Object.entries(ids).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.textContent=Number(v).toLocaleString('en-KE')});
+ const sel=document.getElementById('liveryChoice');if(sel){[...sel.options].forEach(o=>{const cost={purple:0,red:2500,blue:6000,gold:12000}[o.value]||0;const unlocked=career.bank>=cost;o.disabled=!unlocked;if(!unlocked)o.textContent=o.textContent.replace(/ · LOCKED.*$/,'')+' · LOCKED '+cost.toLocaleString('en-KE')+' PTS';});if(sel.selectedOptions[0]?.disabled)sel.value='purple';}
+}
+function applyLivery(){
+ const colour=liveries[selectedLivery]||liveries.purple;
+ van.traverse(o=>{if(o.isMesh&&o.material?.color&&o.material.color.getHex()===0x7a16a8)o.material.color.setHex(colour);});
+}
+function clearRouteProps(){routeProps.forEach(o=>scene.remove(o));routeProps=[];}
+function buildRoute(){
+ clearRouteProps();
+ const route=ROUTES[selectedRoute]||ROUTES.nairobi;
+ scene.background.setHex(route.sky);scene.fog.color.setHex(route.fog);road.material.color.setHex(route.road);
+ for(let side of [-1,1])for(let i=0;i<24;i++){
+  const z=-i*10-12;
+  let prop;
+  if(selectedRoute==='nairobi'){
+   const h=7+Math.random()*22,w=4+Math.random()*5;
+   prop=new THREE.Group();
+   box(prop,[w,h,5],[0x394b5b,0x56616b,0x746d69,0x344b56][i%4],[0,h/2,0]);
+   for(let y=2;y<h-1;y+=2.2)for(let x=-w/2+0.7;x<w/2-.3;x+=1.25)box(prop,[.55,.8,.05],0x8cd5dc,[x,y,2.53]);
+   prop.position.set(side*(10+Math.random()*5),0,z);
+  }else{
+   prop=new THREE.Group();
+   const trunk=box(prop,[.42,3,.42],0x493c2c,[0,1.5,0]);
+   const crown=new THREE.Mesh(new THREE.ConeGeometry(selectedRoute==='forest'?3.2:2.3,selectedRoute==='forest'?7:4.5,7),mat(selectedRoute==='forest'?[0x174c38,0x286346,0x315b43][i%3]:[0x5d7557,0x75805d,0x536a52][i%3]));
+   crown.position.y=4.3;prop.add(crown);prop.position.set(side*(10+Math.random()*8),0,z);
+  }
+  scene.add(prop);routeProps.push(prop);
+ }
+ const sign=new THREE.Group();
+ box(sign,[5.5,1.15,.18],0x0b2732,[0,0,0]);
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=220;const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#f7c843';ctx.font='900 76px sans-serif';ctx.textAlign='center';ctx.fillText(route.name,512,142);
+ const tex=new THREE.CanvasTexture(canvas);const board=new THREE.Mesh(new THREE.PlaneGeometry(5.25,1),new THREE.MeshBasicMaterial({map:tex}));board.position.z=.105;sign.add(board);
+ sign.position.set(0,5,-85);scene.add(sign);routeProps.push(sign);
+}
+document.getElementById('routeChoice')?.addEventListener('change',e=>selectedRoute=e.target.value);
+document.getElementById('liveryChoice')?.addEventListener('change',e=>{selectedLivery=e.target.value;});
+refreshCareerMenu();
+
 function spawnTraffic(){
  const g=new THREE.Group(),palette=[0xd51f45,0x087e91,0xe4b52a,0x252b38,0x6b2e91],c=palette[Math.floor(Math.random()*palette.length)];
  // Nairobi-style matatu traffic vans: high roof, passenger glazing, route board and bright livery.
@@ -242,9 +297,25 @@ function makePolice(){
  const blue=box(p,[.62,.13,.16],0x16dfff,[.38,2.03,0]);
  p.userData.flash=[red,blue];p.position.set(0,0,25);scene.add(p);return p;
 }
-const $=s=>document.querySelector(s);function updateHud(){$('#speed').innerHTML=Math.round(speed*4)+' <small>KM/H</small>';const pts=$('#points');if(pts)pts.textContent=score.toLocaleString('en-KE')+' PTS';$('#distance').textContent=Math.floor(distance)+' m';const sc=$('#score');if(sc)sc.textContent='SCORE '+score.toLocaleString('en-KE');const nb=$('#nitro');if(nb)nb.textContent='NITRO '+Math.round(nitro)+'%';const alert=$('#policeAlert');if(alert)alert.classList.toggle('show',policeAlert>0)}
-function start(){active=true;over=false;speed=20;distance=0;score=0;combo=0;nitro=100;policeAlert=0;jumpTime=0;spawn=0;coinSpawn=2;van.position.y=0;van.position.x=0;if(police)scene.remove(police);police=null;ramps.splice(0).forEach(r=>scene.remove(r));traffic.splice(0).forEach(x=>scene.remove(x));coins.splice(0).forEach(x=>scene.remove(x));$('#start').classList.add('hidden');$('#end').classList.add('hidden');}
-function crash(){active=false;over=true;$('#result').textContent='DISTANCE: '+Math.floor(distance)+' m  •  FINAL SCORE: '+score.toLocaleString('en-KE')+' POINTS';$('#end').classList.remove('hidden')}
+const $=s=>document.querySelector(s);function updateHud(){
+ const mission=document.getElementById('missionHud');
+ if(mission){mission.classList.toggle('visible',active);const p=document.getElementById('missionProgress');if(p)p.style.width=Math.min(100,distance/routeGoal*100)+'%';const t=document.getElementById('missionText');if(t)t.textContent='ROUTE GOAL · '+Math.min(routeGoal,Math.floor(distance))+' / '+routeGoal+' m';const c=document.getElementById('comboText');if(c)c.textContent='COMBO x'+Math.max(1,combo);const b=document.getElementById('bankText');if(b)b.textContent='BANK '+career.bank.toLocaleString('en-KE')+' PTS';}
+$('#speed').innerHTML=Math.round(speed*4)+' <small>KM/H</small>';const pts=$('#points');if(pts)pts.textContent=score.toLocaleString('en-KE')+' PTS';$('#distance').textContent=Math.floor(distance)+' m';const sc=$('#score');if(sc)sc.textContent='SCORE '+score.toLocaleString('en-KE');const nb=$('#nitro');if(nb)nb.textContent='NITRO '+Math.round(nitro)+'%';const alert=$('#policeAlert');if(alert)alert.classList.toggle('show',policeAlert>0)}
+function start(){
+ selectedRoute=document.getElementById('routeChoice')?.value||selectedRoute;
+ selectedLivery=document.getElementById('liveryChoice')?.value||selectedLivery;
+ const unlockCost={purple:0,red:2500,blue:6000,gold:12000}[selectedLivery]||0;
+ if(career.bank<unlockCost)selectedLivery='purple';
+ routeGoal=(ROUTES[selectedRoute]||ROUTES.nairobi).goal;buildRoute();applyLivery();
+ active=true;over=false;speed=20;distance=0;score=0;combo=0;nitro=100;policeAlert=0;jumpTime=0;spawn=0;coinSpawn=2;van.position.y=0;van.position.x=0;if(police)scene.remove(police);police=null;ramps.splice(0).forEach(r=>scene.remove(r));traffic.splice(0).forEach(x=>scene.remove(x));coins.splice(0).forEach(x=>scene.remove(x));$('#start').classList.add('hidden');$('#end').classList.add('hidden');const rh=document.getElementById('routeName');if(rh)rh.textContent=ROUTES[selectedRoute].name;updateHud();}
+function crash(completed=false){
+ active=false;over=true;
+ const reward=Math.max(0,Math.floor(score*(completed?1.25:.25)));
+ career.bank+=reward;career.best=Math.max(career.best,score);if(completed)career.clears++;
+ saveCareer();refreshCareerMenu();
+ $('#result').textContent=(completed?'ROUTE CLEARED! +':'RUN OVER · BANKED +')+reward.toLocaleString('en-KE')+' POINTS · DISTANCE '+Math.floor(distance)+' m · SCORE '+score.toLocaleString('en-KE')+' PTS';
+ $('#end').classList.remove('hidden');
+}
 // Real soundtrack player: load a licensed MP3/OGG file; loop it while driving.
 let audioCtx=null, musicOn=false, engineOsc=null, engineGain=null, engineFilter=null;
 const soundtrack=document.querySelector('#soundtrack');
@@ -279,7 +350,7 @@ if(steeringControl&&touchWheel){
 document.querySelectorAll('[data-steer]').forEach(b=>{let v=Number(b.dataset.steer);b.addEventListener('pointerdown',e=>{e.preventDefault();steer=v});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{if(steer===v)steer=0}))});
 function hold(id,set){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();set(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>set(false)))}hold('#gas',v=>gas=v);hold('#brake',v=>brake=v);
 addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))steer=-1;if(['ArrowRight','d','D'].includes(e.key))steer=1;if(['ArrowUp','w','W'].includes(e.key))gas=true;if(['ArrowDown','s','S'].includes(e.key))brake=true});addEventListener('keyup',e=>{if(['ArrowLeft','a','A','ArrowRight','d','D'].includes(e.key))steer=0;if(['ArrowUp','w','W'].includes(e.key))gas=false;if(['ArrowDown','s','S'].includes(e.key))brake=false});
-const clock=new THREE.Clock();function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04);if(active){updateEngineSound();for(const wheel of rollingWheels)wheel.rotation.x-=speed*dt*0.11;const boosting=nitroHeld&&nitro>0;if(boosting){nitro=Math.max(0,nitro-34*dt);speed=THREE.MathUtils.clamp(speed+27*dt,10,68);score+=Math.floor(18*dt)}else nitro=Math.min(100,nitro+7*dt);speed=THREE.MathUtils.clamp(speed+(gas?13:0)-(brake?24:0)-(!gas?2:0),10,boosting?68:48);distance+=speed*dt*.75;score+=Math.floor(speed*dt*.35);van.position.x=THREE.MathUtils.clamp(van.position.x+steer*7*dt,-4,4);van.rotation.z=THREE.MathUtils.lerp(van.rotation.z,-steer*.13,dt*5);steering.rotation.z=THREE.MathUtils.lerp(steering.rotation.z,-steer*.72,dt*9);for(const fw of frontWheelAssemblies)fw.rotation.y=THREE.MathUtils.lerp(fw.rotation.y,steer*.32,dt*8);camera.position.x=THREE.MathUtils.lerp(camera.position.x,van.position.x*.3,dt*2);for(let d of dashes){d.position.z+=speed*dt;if(d.position.z>12)d.position.z=-238}for(const tree of treeObjects){tree.position.z+=speed*dt*.8;if(tree.position.z>18){tree.position.z=-225-Math.random()*20;tree.position.x=(Math.random()<.5?-1:1)*(9+Math.random()*13);}}spawn-=dt;coinSpawn-=dt;if(spawn<=0){spawnTraffic();spawn=1.15+Math.random()*.7}if(coinSpawn<=0){spawnCoin();coinSpawn=2.5+Math.random()*2}if(distance>110&&!police){police=makePolice();policeAlert=1}if(Math.floor(distance/180)>ramps.length&&ramps.length<8)makeRamp(-115);for(let a of traffic){a.position.z+=speed*dt*.8;if(a.position.z>14){scene.remove(a);traffic.splice(traffic.indexOf(a),1);score+=100;continue}if(Math.abs(a.position.z-van.position.z)<2.5&&Math.abs(a.position.x-van.position.x)<1.65&&van.position.y<.8){shake=.35;score=Math.max(0,score-250);crash();break}}for(let r of ramps){r.position.z+=speed*dt*.8;if(r.position.z>14){scene.remove(r);ramps.splice(ramps.indexOf(r),1);continue}if(Math.abs(r.position.z-van.position.z)<2.4&&Math.abs(r.position.x-van.position.x)<2&&jumpTime<=0){jumpTime=1.05;score+=500;score+=750;combo++;comboTimer=3;}}if(jumpTime>0){jumpTime-=dt;van.position.y=Math.sin((1.05-jumpTime)/1.05*Math.PI)*2.5}else van.position.y=THREE.MathUtils.lerp(van.position.y,0,dt*8);if(comboTimer>0)comboTimer-=dt;else combo=0;if(police){police.position.z=THREE.MathUtils.lerp(police.position.z,van.position.z+2.8,dt*.24);police.position.x=THREE.MathUtils.lerp(police.position.x,van.position.x+Math.sin(distance*.025)*.7,dt*.5);const flashOn=Math.floor(performance.now()/180)%2===0;police.userData.flash[0].material.color.setHex(flashOn?0xff183d:0x35101a);police.userData.flash[1].material.color.setHex(flashOn?0x12334a:0x16dfff);policeAlert=1;if(Math.abs(police.position.z-van.position.z)<3.2&&speed<14){crash();}}for(let c of coins){c.position.z+=speed*dt*.8;c.rotation.y+=dt*3;if(c.position.z>14){scene.remove(c);coins.splice(coins.indexOf(c),1);continue}if(Math.abs(c.position.z-van.position.z)<2&&Math.abs(c.position.x-van.position.x)<1.5){score+=500;score+=250*(1+combo);combo++;comboTimer=3;nitro=Math.min(100,nitro+12);scene.remove(c);coins.splice(coins.indexOf(c),1)}}updateHud()}else updateEngineSound();renderer.render(scene,camera)}loop();
+const clock=new THREE.Clock();function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04);if(active){updateEngineSound();for(const wheel of rollingWheels)wheel.rotation.x-=speed*dt*0.11;const boosting=nitroHeld&&nitro>0;if(boosting){nitro=Math.max(0,nitro-34*dt);speed=THREE.MathUtils.clamp(speed+27*dt,10,68);score+=Math.floor(18*dt)}else nitro=Math.min(100,nitro+7*dt);speed=THREE.MathUtils.clamp(speed+(gas?13:0)-(brake?24:0)-(!gas?2:0),10,boosting?68:48);distance+=speed*dt*.75;score+=Math.floor(speed*dt*.35);if(distance>=routeGoal){score+=1000;crash(true);break;}van.position.x=THREE.MathUtils.clamp(van.position.x+steer*7*dt,-4,4);van.rotation.z=THREE.MathUtils.lerp(van.rotation.z,-steer*.13,dt*5);steering.rotation.z=THREE.MathUtils.lerp(steering.rotation.z,-steer*.72,dt*9);for(const fw of frontWheelAssemblies)fw.rotation.y=THREE.MathUtils.lerp(fw.rotation.y,steer*.32,dt*8);camera.position.x=THREE.MathUtils.lerp(camera.position.x,van.position.x*.3,dt*2);for(let d of dashes){d.position.z+=speed*dt;if(d.position.z>12)d.position.z=-238}for(const prop of routeProps){prop.position.z+=speed*dt*.8;if(prop.position.z>18)prop.position.z=-225-Math.random()*18;}for(const tree of treeObjects){tree.position.z+=speed*dt*.8;if(tree.position.z>18){tree.position.z=-225-Math.random()*20;tree.position.x=(Math.random()<.5?-1:1)*(9+Math.random()*13);}}spawn-=dt;coinSpawn-=dt;if(spawn<=0){spawnTraffic();spawn=1.15+Math.random()*.7}if(coinSpawn<=0){spawnCoin();coinSpawn=2.5+Math.random()*2}if(distance>110&&!police){police=makePolice();policeAlert=1}if(Math.floor(distance/180)>ramps.length&&ramps.length<8)makeRamp(-115);for(let a of traffic){a.position.z+=speed*dt*.8;if(a.position.z>14){scene.remove(a);traffic.splice(traffic.indexOf(a),1);score+=100;continue}if(Math.abs(a.position.z-van.position.z)<4.2&&Math.abs(a.position.x-van.position.x)<2.05&&Math.abs(a.position.z-van.position.z)>2.1){score+=35;}shake=.35;score=Math.max(0,score-250);crash();break}}for(let r of ramps){r.position.z+=speed*dt*.8;if(r.position.z>14){scene.remove(r);ramps.splice(ramps.indexOf(r),1);continue}if(Math.abs(r.position.z-van.position.z)<2.4&&Math.abs(r.position.x-van.position.x)<2&&jumpTime<=0){jumpTime=1.05;score+=500;score+=750;combo++;comboTimer=3;}}if(jumpTime>0){jumpTime-=dt;van.position.y=Math.sin((1.05-jumpTime)/1.05*Math.PI)*2.5}else van.position.y=THREE.MathUtils.lerp(van.position.y,0,dt*8);if(comboTimer>0)comboTimer-=dt;else combo=0;if(police){police.position.z=THREE.MathUtils.lerp(police.position.z,van.position.z+2.8,dt*.24);police.position.x=THREE.MathUtils.lerp(police.position.x,van.position.x+Math.sin(distance*.025)*.7,dt*.5);const flashOn=Math.floor(performance.now()/180)%2===0;police.userData.flash[0].material.color.setHex(flashOn?0xff183d:0x35101a);police.userData.flash[1].material.color.setHex(flashOn?0x12334a:0x16dfff);policeAlert=1;if(Math.abs(police.position.z-van.position.z)<3.2&&speed<14){crash();}}for(let c of coins){c.position.z+=speed*dt*.8;c.rotation.y+=dt*3;if(c.position.z>14){scene.remove(c);coins.splice(coins.indexOf(c),1);continue}if(Math.abs(c.position.z-van.position.z)<2&&Math.abs(c.position.x-van.position.x)<1.5){score+=500;score+=250*(1+combo);combo++;comboTimer=3;nitro=Math.min(100,nitro+12);scene.remove(c);coins.splice(coins.indexOf(c),1)}}updateHud()}else updateEngineSound();renderer.render(scene,camera)}loop();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 
 // Interactive Sketchfab Nganya reference showroom.
