@@ -79,3 +79,26 @@ The game has not yet passed physical Android-device performance and gameplay tes
 - 90-Second Time Trial: score as much as possible before the timer ends.
 
 These are single-player modes. The current career record is saved locally on the device; it is not a global leaderboard and does not synchronize between players.
+
+
+## December 16, 2026 browser-game upgrades
+
+- Nairobi-style roadside stage shelters and utility poles; mountain/forest routes now add roadside guardrails.
+- Traffic vans use lane changes and simple player-aware avoidance rather than only moving in fixed lanes.
+- Police pursuit now predicts player lateral movement and adjusts interception speed.
+- Pause/resume controls and automatic pause when the browser tab is hidden.
+- Global leaderboard client and a Garage Operations Supabase SQL migration are included.
+
+### Enable the global leaderboard
+
+1. Open the existing **Garage Operations** Supabase project (project ID `ptluwoeogfkqavhspdjj`); do not create another project.
+2. Run `supabase/ma3_leaderboard.sql` in the Supabase SQL Editor.
+3. Enable **Anonymous Sign-Ins** under Supabase Authentication providers/settings.
+4. Copy the project's publishable/anon key from Project Settings → API into `MA3_SUPABASE_ANON_KEY` in `supabase-config.js`. The URL is already set to the existing Garage Operations project.
+5. Never put a service-role key in this browser repository.
+
+The leaderboard uses an anonymous Supabase Auth session, public score reads, and RLS that only allows a signed-in session to insert scores for its own user ID. This is a first online leaderboard foundation, not cheat-proof ranking: client-generated scores can still be manipulated. A trusted server-side score-validation function is required before competitive prize play.
+
+### Professional Nganya asset status
+
+The current player vehicle remains the procedural, drivable Three.js model. The free Sketchfab “Kenyan Bus/Nganya” by oluocharnold2005 is CC BY but the creator says it has no textures or interior; Sketchfab's authenticated download flow is needed to obtain the model file. It is therefore not falsely represented as integrated. A production-ready artist-created Nganya still needs a textured, detailed model file with commercial-use rights, then import, wheel-node mapping, collision setup and in-game QA. The browser build now has richer roadside assets and improved traffic/police behaviours, but it is not photorealistic and has not been tested on a physical Android device.
