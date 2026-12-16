@@ -207,34 +207,59 @@ for(let x of [-.78,.78]){
 // a safe fallback until the complete scene.gltf + scene.bin pair is present.
 let importedNganya=null;
 async function loadCreatorNganya(){
+ const assetUrl=new URL('./assets/kenyan-bus/scene.gltf',import.meta.url).href;
  try{
+  // The import map in index.html makes GLTFLoader use the exact same Three.js
+  // module instance as the game. Without it, its bare "three" import can fail
+  // in browsers and silently leave the procedural van on screen.
   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
   const loader=new GLTFLoader();
-  const gltf=await loader.loadAsync('./assets/kenyan-bus/scene.gltf');
+  loader.setCrossOrigin('anonymous');
+  const gltf=await loader.loadAsync(assetUrl);
+  if(!gltf.scene) throw new Error('The glTF file loaded but contains no scene.');
   const source=gltf.scene;
   const vehicleRoot=new THREE.Group();
+  // The supplied Sketchfab model is Z-up/FBX-oriented; rotate it into the
+  // game's Y-up world before measuring and fitting it.
   vehicleRoot.rotation.x=-Math.PI/2;
   vehicleRoot.add(source);
   vehicleRoot.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(vehicleRoot);
   const size=bounds.getSize(new THREE.Vector3());
+  if(!Number.isFinite(size.x+size.y+size.z)||size.x<0.01||size.y<0.01||size.z<0.01){
+   throw new Error('Nganya model has invalid dimensions: '+size.toArray().join(','));
+  }
   const target=new THREE.Vector3(2.05,1.85,4.55);
-  vehicleRoot.scale.set(target.x/Math.max(size.x,.001),target.y/Math.max(size.y,.001),target.z/Math.max(size.z,.001));
+  // Fit the whole bus inside the driving footprint without clipping.
+  vehicleRoot.scale.set(target.x/size.x,target.y/size.y,target.z/size.z);
   vehicleRoot.updateMatrixWorld(true);
   const fitted=new THREE.Box3().setFromObject(vehicleRoot);
   const center=fitted.getCenter(new THREE.Vector3());
   vehicleRoot.position.set(-center.x,-fitted.min.y,-center.z);
-  source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;}}});
-  // Preserve the creator's separate tyre meshes for speed-linked wheel motion.
+  source.traverse(o=>{
+   if(o.isMesh){
+    o.castShadow=true;o.receiveShadow=true;
+    if(o.material){o.material.side=THREE.DoubleSide;o.material.needsUpdate=true;}
+   }
+  });
   const tyreNodes=[];
-  source.traverse(o=>{if(/tyre/i.test(o.name)&&o.children.length===0)tyreNodes.push(o)});
-  if(tyreNodes.length>=4){rollingWheels.length=0;tyreNodes.slice(0,4).forEach(o=>rollingWheels.push(o));}
+  source.traverse(o=>{if(o.isMesh&&/tyre/i.test(o.name))tyreNodes.push(o)});
+  // Hide only the old procedural vehicle after the real model has loaded
+  // successfully. If loading fails, the playable fallback stays visible.
   van.children.forEach(o=>{o.visible=false;});
   van.add(vehicleRoot);
   importedNganya=vehicleRoot;
-  console.info('Creator Kenyan Bus/Nganya model loaded', {meshes:tyreNodes.length,dimensions:size.toArray()});
+  if(tyreNodes.length>=4){
+   rollingWheels.length=0;
+   tyreNodes.slice(0,4).forEach(o=>rollingWheels.push(o));
+  }
+  van.userData.usesImportedNganya=true;
+  console.info('REAL KENYAN NGANYA LOADED', {url:assetUrl,tyres:tyreNodes.length,dimensions:size.toArray()});
+  window.dispatchEvent(new CustomEvent('ma3:nganya-loaded',{detail:{tyres:tyreNodes.length,dimensions:size.toArray()}}));
  }catch(error){
-  console.warn('Creator Nganya asset unavailable; keeping the playable fallback vehicle.',error);
+  console.error('REAL NGANYA MODEL FAILED TO LOAD:',assetUrl,error);
+  van.userData.usesImportedNganya=false;
+  window.dispatchEvent(new CustomEvent('ma3:nganya-load-failed',{detail:{url:assetUrl,message:String(error)}}));
  }
 }
 loadCreatorNganya();
