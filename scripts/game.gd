@@ -85,7 +85,10 @@ func _process(delta: float) -> void:
 	player.rotation.z = lerpf(player.rotation.z, -steer * 0.16 - lateral_velocity * 0.012, delta * 4.5)
 	player.rotation.y = lerpf(player.rotation.y, -lateral_velocity * 0.012, delta * 3.0)
 
-	for wheel in rolling_wheels:\n\t\twheel.rotate_x(speed * delta * 0.11)\n\tvar movement := speed * delta\n	distance += movement
+	for wheel in rolling_wheels:
+		wheel.rotate_x(speed * delta * 0.11)
+	var movement := speed * delta
+	distance += movement
 	best_distance = maxf(best_distance, distance)
 	fuel = maxf(0.0, fuel - movement * 0.012)
 	cash += int(movement * 0.35)
