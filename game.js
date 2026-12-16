@@ -219,9 +219,9 @@ async function loadCreatorNganya(){
   if(!gltf.scene) throw new Error('The glTF file loaded but contains no scene.');
   const source=gltf.scene;
   const vehicleRoot=new THREE.Group();
-  // The supplied Sketchfab model is Z-up/FBX-oriented; rotate it into the
-  // game's Y-up world before measuring and fitting it.
-  vehicleRoot.rotation.x=-Math.PI/2;
+  // IMPORTANT: the glTF's top-level Sketchfab node ALREADY converts the
+  // exported FBX axes into Three.js Y-up coordinates. Do not rotate it again:
+  // the previous extra -90 degree rotation tipped the bus onto the wrong axis.
   vehicleRoot.add(source);
   vehicleRoot.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(vehicleRoot);
@@ -229,9 +229,11 @@ async function loadCreatorNganya(){
   if(!Number.isFinite(size.x+size.y+size.z)||size.x<0.01||size.y<0.01||size.z<0.01){
    throw new Error('Nganya model has invalid dimensions: '+size.toArray().join(','));
   }
-  const target=new THREE.Vector3(2.05,1.85,4.55);
-  // Fit the whole bus inside the driving footprint without clipping.
-  vehicleRoot.scale.set(target.x/size.x,target.y/size.y,target.z/size.z);
+  // Preserve the creator's original proportions. Fit by length only; never
+  // stretch X, Y and Z independently. The bus length is along the game's Z axis.
+  const targetLength=4.55;
+  const uniformScale=targetLength/Math.max(size.z,size.x);
+  vehicleRoot.scale.setScalar(uniformScale);
   vehicleRoot.updateMatrixWorld(true);
   const fitted=new THREE.Box3().setFromObject(vehicleRoot);
   const center=fitted.getCenter(new THREE.Vector3());
