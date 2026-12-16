@@ -77,8 +77,6 @@ func _physics_process(_delta: float) -> void:
 		if child is VehicleWheel3D:
 			if child.use_as_steering:
 				child.steering = steer * 0.34
-			if child.use_as_traction:
-				child.engine_force = player.engine_force
 			child.brake = player.brake
 	# Gentle stability assistance; the wheel suspension still handles road contact.
 	player.angular_velocity.y = clampf(player.angular_velocity.y, -1.8, 1.8)
@@ -97,9 +95,6 @@ func _process(delta: float) -> void:
 	else:
 		nitro = minf(100.0, nitro + 8.0 * delta)
 	speed = player.linear_velocity.length() * 3.6
-	if player.linear_velocity.z < 0.0:
-		speed = -speed
-	speed = maxf(0.0, speed)
 
 	var direction := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
 	steer = direction if absf(direction) > 0.1 else steer
@@ -143,6 +138,7 @@ func _process(delta: float) -> void:
 		message_label.text = "ROUTE COMPLETE! KSh %d bonus. Next: %s" % [route_reward - 500, route_name]
 		_update_market_text()
 	camera.position.x = lerpf(camera.position.x, player.position.x * 0.22, delta * 2.5)
+	camera.position.z = lerpf(camera.position.z, player.position.z + 7.0, delta * 3.0)
 	camera.fov = lerpf(camera.fov, camera_base_fov + (8.0 if boosting else clampf((speed - BASE_SPEED) * 0.12, 0.0, 5.0)), delta * 2.0)
 	score_label.text = "DISTANCE  %d m" % int(distance)
 	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
@@ -381,8 +377,10 @@ func _build_hud() -> void:
 	left.button_up.connect(func(): steer = 0.0)
 	right.button_down.connect(func(): steer = 1.0)
 	right.button_up.connect(func(): steer = 0.0)
-	gas.button_down.connect(func(): speed = minf(speed + 7.0, MAX_SPEED))
-	brake.button_down.connect(func(): speed = maxf(speed - 9.0, 8.0))
+	gas.button_down.connect(func(): touch_throttle = true)
+	gas.button_up.connect(func(): touch_throttle = false)
+	brake.button_down.connect(func(): touch_brake = true)
+	brake.button_up.connect(func(): touch_brake = false)
 	boost.button_down.connect(func(): nitro_pressed = true)
 	boost.button_up.connect(func(): nitro_pressed = false)
 	var restart := Button.new()
