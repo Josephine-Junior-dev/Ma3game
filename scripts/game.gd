@@ -45,6 +45,9 @@ var engine_level := 0
 var tyre_level := 0
 var nitro := 100.0
 var rolling_wheels: Array[Node3D] = []
+var road_segments: Array[StaticBody3D] = []
+const ROAD_SEGMENT_LENGTH := 100.0
+const ROAD_SEGMENT_COUNT := 5
 var lateral_velocity := 0.0
 var nitro_pressed := false
 var touch_throttle := false
@@ -71,7 +74,7 @@ func _physics_process(_delta: float) -> void:
 	var engine_power := 17500.0 + float(engine_level) * 1600.0
 	if boosting:
 		engine_power *= 1.45
-	player.engine_force = -engine_power * throttle_input
+	player.engine_force = engine_power * throttle_input
 	player.brake = 2600.0 * brake_input
 	for child in player.get_children():
 		if child is VehicleWheel3D:
@@ -108,20 +111,25 @@ func _process(delta: float) -> void:
 		wheel.rotate_x(speed * delta * 0.11)
 	var movement := speed * delta
 	distance += movement
+	player.position.x = clampf(player.position.x, -4.0, 4.0)
 	best_distance = maxf(best_distance, distance)
 	fuel = maxf(0.0, fuel - movement * 0.012)
 	cash += int(movement * 0.35)
 	fare_income += int(movement * 0.12)
+	# Recycle road tiles behind the vehicle to keep the route continuous.
+	for segment in road_segments:
+		if segment.position.z > player.position.z + ROAD_SEGMENT_LENGTH:
+			var farthest := player.position.z - ROAD_SEGMENT_LENGTH * float(ROAD_SEGMENT_COUNT - 1) - 40.0
+			segment.position.z = farthest
+	# Traffic and collectibles stay in world space; remove them once passed.
 	for item in objects:
-		if is_instance_valid(item):
-			item.position.z += movement
-			if item.position.z > 12.0:
-				item.queue_free()
+		if is_instance_valid(item) and item.position.z > player.position.z + 18.0:
+			item.queue_free()
 	objects = objects.filter(func(item): return is_instance_valid(item))
 
 	spawn_timer -= delta
 	if spawn_timer <= 0.0:
-		spawn_timer = rng.randf_range(0.9, 1.55)
+		spawn_timer = rng.randf_range(1.6, 2.4)
 		_spawn_object()
 	_check_collisions()
 	if fuel <= 0.0 and not game_over:
@@ -168,33 +176,34 @@ func _build_environment() -> void:
 	add_child(world)
 
 func _build_roadside() -> void:
-	_box(self, Vector3(0, -0.3, -40), Vector3(10, 0.6, 110), Color("#30343a"))
-	var road_body := StaticBody3D.new()
-	road_body.name = "RoadCollisionSurface"
-	var road_collision := CollisionShape3D.new()
-	var road_shape := BoxShape3D.new()
-	road_shape.size = Vector3(10, 0.6, 110)
-	road_collision.shape = road_shape
-	road_collision.position = Vector3(0, -0.3, -40)
-	road_body.add_child(road_collision)
-	add_child(road_body)
-	_box(self, Vector3(-5.6, -0.3, -40), Vector3(1.2, 0.6, 110), Color("#8a7655"))
-	_box(self, Vector3(5.6, -0.3, -40), Vector3(1.2, 0.6, 110), Color("#8a7655"))
-	for x in [-1.7, 1.7]:
-		for z in range(-90, 10, 8):
-			_box(self, Vector3(x, 0.015, float(z)), Vector3(0.12, 0.025, 3.0), Color("#f3e5a7"))
+	# Five recycled physics road tiles create a continuous highway.
+	for i in range(ROAD_SEGMENT_COUNT):
+		var segment := StaticBody3D.new()
+		segment.name = "HighwaySegment_%02d" % i
+		segment.position.z = -40.0 - float(i) * ROAD_SEGMENT_LENGTH
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(11.0, 0.6, ROAD_SEGMENT_LENGTH)
+		collision.shape = shape
+		collision.position.y = -0.3
+		segment.add_child(collision)
+		_box(segment, Vector3(0, -0.3, 0), Vector3(10.0, 0.6, ROAD_SEGMENT_LENGTH), Color("#30343a"))
+		_box(segment, Vector3(-5.55, -0.28, 0), Vector3(1.1, 0.62, ROAD_SEGMENT_LENGTH), Color("#8a7655"))
+		_box(segment, Vector3(5.55, -0.28, 0), Vector3(1.1, 0.62, ROAD_SEGMENT_LENGTH), Color("#8a7655"))
+		for z in range(-48, 50, 8):
+			for x in [-1.7, 1.7]:
+				_box(segment, Vector3(x, 0.015, float(z)), Vector3(0.12, 0.025, 3.0), Color("#f3e5a7"))
+		add_child(segment)
+		road_segments.append(segment)
 	for side in [-1, 1]:
-		for i in range(11):
+		for i in range(48):
 			var z := -float(i) * 9.0 - 8.0
 			var x := float(side) * rng.randf_range(12.0, 23.0)
 			_mountain(Vector3(x, 0, z), rng.randf_range(5.0, 9.0))
-		for i in range(32):
-			var tree_z := rng.randf_range(-100.0, 12.0)
+		for i in range(90):
+			var tree_z := rng.randf_range(-480.0, 20.0)
 			var tree_x := float(side) * rng.randf_range(8.0, 16.0)
 			_tree(Vector3(tree_x, 0, tree_z))
-	for z in range(-85, 10, 10):
-		for side in [-1, 1]:
-			_box(self, Vector3(float(side) * 5.1, 0.65, float(z)), Vector3(0.13, 1.3, 0.13), Color("#eee8d5"))
 
 func _build_player() -> void:
 	player = VehicleBody3D.new()
@@ -399,13 +408,13 @@ func _spawn_object() -> void:
 	var lane_x: float = LANES[rng.randi_range(0, 2)]
 	if rng.randf() < 0.35:
 		var coin := _sphere(0.7, Color("#ffd12b"))
-		coin.position = Vector3(lane_x, 1.1, -55)
+		coin.position = Vector3(lane_x, 1.1, player.position.z - 65.0)
 		coin.set_meta("is_coin", true)
 		add_child(coin)
 		objects.append(coin)
 	else:
 		var vehicle := Node3D.new()
-		vehicle.position = Vector3(lane_x, 0, -55)
+		vehicle.position = Vector3(lane_x, 0, player.position.z - 65.0)
 		vehicle.set_meta("is_hazard", true)
 		add_child(vehicle)
 		_box(vehicle, Vector3(0, 0.85, 0), Vector3(1.8, 1.35, 3.1), Color("#2776b8"))
@@ -416,7 +425,7 @@ func _check_collisions() -> void:
 	for item in objects:
 		if not is_instance_valid(item):
 			continue
-		if absf(item.position.z - player.position.z) < 1.8 and absf(item.position.x - player.position.x) < 1.45:
+		if absf(item.position.z - player.position.z) < 2.8 and absf(item.position.x - player.position.x) < 1.55:
 			if item.get_meta("is_coin", false):
 				coins += 1
 				cash += 150
@@ -433,6 +442,8 @@ func _restart() -> void:
 		if is_instance_valid(item):
 			item.queue_free()
 	objects.clear()
+	for i in range(road_segments.size()):
+		road_segments[i].position.z = -40.0 - float(i) * ROAD_SEGMENT_LENGTH
 	distance = 0
 	route_goal = 350.0
 	route_reward = 1800
