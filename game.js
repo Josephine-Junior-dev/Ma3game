@@ -424,7 +424,7 @@ function loop(){
    policeAlert=policePressure>.12?1:0;
    if(gap>30){policeEscaped+=dt;if(policeEscaped>5){scene.remove(police);police=null;policeAlert=0;policePressure=0;policeEscaped=0;score+=400;}}
    else policeEscaped=0;
-   if(gap<2.9&&Math.abs(police.position.x-van.position.x)<1.9){crash();policeAlert=1;}
+   if(Math.abs(gap)<2.9&&Math.abs(police.position.x-van.position.x)<1.9){crash();policeAlert=1;}
   }
   for(let i=coins.length-1;i>=0;i--){
    const c=coins[i];c.position.z+=speed*dt*.8;c.rotation.y+=dt*3;
