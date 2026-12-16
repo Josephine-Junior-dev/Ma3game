@@ -263,56 +263,109 @@ function buildRoute(){
  clearRouteProps();
  const route=ROUTES[selectedRoute]||ROUTES.nairobi;
  scene.background.setHex(route.sky);scene.fog.color.setHex(route.fog);road.material.color.setHex(route.road);
- for(let side of [-1,1])for(let i=0;i<24;i++){
-  const z=-i*10-12;
-  let prop;
-  if(selectedRoute==='nairobi'){
-   const h=7+Math.random()*22,w=4+Math.random()*5;
-   prop=new THREE.Group();
-   box(prop,[w,h,5],[0x394b5b,0x56616b,0x746d69,0x344b56][i%4],[0,h/2,0]);
-   for(let y=2;y<h-1;y+=2.2)for(let x=-w/2+0.7;x<w/2-.3;x+=1.25)box(prop,[.55,.8,.05],0x8cd5dc,[x,y,2.53]);
-   prop.position.set(side*(10+Math.random()*5),0,z);
-  }else{
-   prop=new THREE.Group();
-   const trunk=box(prop,[.42,3,.42],0x493c2c,[0,1.5,0]);
-   const crown=new THREE.Mesh(new THREE.ConeGeometry(selectedRoute==='forest'?3.2:2.3,selectedRoute==='forest'?7:4.5,7),mat(selectedRoute==='forest'?[0x174c38,0x286346,0x315b43][i%3]:[0x5d7557,0x75805d,0x536a52][i%3]));
-   crown.position.y=4.3;prop.add(crown);prop.position.set(side*(10+Math.random()*8),0,z);
+ const addProp=o=>{scene.add(o);routeProps.push(o);return o};
+ const signTexture=(title,sub,background='#092b37',accent='#ffd12b')=>{
+  const c=document.createElement('canvas');c.width=768;c.height=192;const g=c.getContext('2d');
+  g.fillStyle=background;g.fillRect(0,0,768,192);g.strokeStyle=accent;g.lineWidth=12;g.strokeRect(8,8,752,176);
+  g.fillStyle=accent;g.font='900 58px sans-serif';g.textAlign='center';g.fillText(title,384,82);
+  g.fillStyle='#fff';g.font='bold 30px sans-serif';g.fillText(sub,384,137);
+  return new THREE.CanvasTexture(c);
+ };
+ // Route-specific landscape: Nairobi's dense skyline, Rift escarpments, or Aberdare forest.
+ if(selectedRoute==='nairobi'){
+  const palettes=[0x465563,0x69727a,0x344b58,0x806f60,0x45505e];
+  for(let side of [-1,1])for(let i=0;i<13;i++){
+   const h=10+Math.random()*20,w=5+Math.random()*4,d=5+Math.random()*3;
+   const b=new THREE.Group(),colour=palettes[i%palettes.length];
+   box(b,[w,h,d],colour,[0,h/2,0]);
+   box(b,[w+.16,.22,d+.16],0x26313a,[0,h+.11,0]);
+   // Repeated glazed office windows and floor bands make a recognizable CBD street canyon.
+   for(let y=1.5;y<h-1;y+=2.35){
+    box(b,[w+.025,.09,d+.04],0x25333c,[0,y,0]);
+    for(let x=-w/2+.72;x<w/2-.35;x+=1.12){
+     box(b,[.62,1.05,.055],i%3===0?0x9bcbd0:0x70a5b5,[x,y+.62,d/2+.035]);
+     box(b,[.66,.055,.075],0xe2d4ad,[x,y+1.18,d/2+.06]);
+    }
+   }
+   // Shopfronts, awnings and rooftop water tanks.
+   box(b,[w*.72,1.25,.09],0x172b35,[0,.72,d/2+.08]);
+   box(b,[w*.78,.18,.55],i%2?0xb72e45:0xe1b52c,[0,1.55,d/2+.25]);
+   const tank=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.9,12),mat(0x263b48));tank.position.set(w*.27,h+.65,0);b.add(tank);
+   b.position.set(side*(11+Math.random()*4),0,-i*18-18);addProp(b);
   }
-  scene.add(prop);routeProps.push(prop);
+  // Small Nairobi kiosks and roadside advertising, kept outside the carriageway.
+  for(let side of [-1,1])for(let i=0;i<5;i++){
+   const k=new THREE.Group();
+   box(k,[2.8,1.9,2.1],0x8a6844,[0,.95,0]);
+   box(k,[3,.16,2.3],i%2?0x087e91:0xb72e45,[0,2,0]);
+   box(k,[2.3,.8,.08],0x172b35,[0,1.18,1.08]);
+   box(k,[2.95,.12,2.35],0x292d32,[0,2.12,0]);
+   const label=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.48),new THREE.MeshBasicMaterial({map:signTexture(i%2?'M-PESA • SHOP':'KIBANDA','KARIBU','#092b37')}));label.position.set(0,1.72,1.14);k.add(label);
+   k.position.set(side*(8.4+Math.random()*2),0,-i*43-34);addProp(k);
+  }
+ }else{
+  // Distant layered hills and mountains give the highway a proper Kenyan landscape.
+  for(let side of [-1,1])for(let i=0;i<18;i++){
+   const hill=new THREE.Mesh(new THREE.ConeGeometry(10+Math.random()*13,14+Math.random()*24,7),mat(selectedRoute==='forest'?[0x315b43,0x45694b,0x587454][i%3]:[0x647b70,0x829184,0x9b9a7c][i%3]));
+   hill.position.set(side*(22+Math.random()*34),5+Math.random()*5,-i*17-22);hill.rotation.z=(Math.random()-.5)*.15;addProp(hill);
+  }
+  for(let side of [-1,1])for(let i=0;i<27;i++){
+   const tree=new THREE.Group(),forest=selectedRoute==='forest';
+   const height=forest?8+Math.random()*5:5+Math.random()*3;
+   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,height*.48,8),mat(forest?0x493c2c:0x5b4930));trunk.position.y=height*.24;tree.add(trunk);
+   if(forest){
+    for(let layer=0;layer<3;layer++){
+     const crown=new THREE.Mesh(new THREE.SphereGeometry(2.1-layer*.22,9,7),mat([0x174c38,0x286346,0x315b43][(i+layer)%3]));
+     crown.scale.set(1,1.25,.9);crown.position.set((Math.random()-.5)*.7,height*.48+layer*1.35,0);tree.add(crown);
+    }
+   }else{
+    const crown=new THREE.Mesh(new THREE.SphereGeometry(2.5,9,7),mat(i%2?0x647d48:0x7a8954));crown.scale.set(1.5,.55,1.25);crown.position.y=height*.72;tree.add(crown);
+    for(let branch of [-1,1]){const limb=new THREE.Mesh(new THREE.CylinderGeometry(.055,.1,2.4,6),mat(0x5b4930));limb.position.set(branch*.8,height*.55,0);limb.rotation.z=branch*.55;tree.add(limb)}
+   }
+   tree.position.set(side*(9+Math.random()*13),0,-i*9-12);addProp(tree);
+  }
  }
- // Kenyan roadside details: matatu stages, utility poles, overhead cables and guardrails.
+ // Kenyan road furniture: lamp posts, utility poles, guardrails, bus stops and route signs.
  for(let side of [-1,1]){
-  for(let i=0;i<8;i++){
-   const z=-i*29-15, pole=new THREE.Group();
-   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.11,.16,7.5,8),mat(0x554b3e));trunk.position.y=3.75;pole.add(trunk);
-   box(pole,[2.8,.12,.14],0x4a4037,[0,7.1,0]);
-   for(let k=-1;k<=1;k++)box(pole,[.07,.38,.07],0x2e3336,[k*1.15,7.32,0]);
-   pole.position.set(side*(selectedRoute==='nairobi'?13:16),0,z);scene.add(pole);routeProps.push(pole);
+  for(let i=0;i<9;i++){
+   const z=-i*31-18,pole=new THREE.Group();
+   const urban=selectedRoute==='nairobi';
+   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,urban?8:7,8),mat(0x555c60));mast.position.y=urban?4:3.5;pole.add(mast);
+   if(urban){
+    const arm=box(pole,[2.4,.09,.1],0x555c60,[side===1?-1.05:1.05,7.65,0]);arm.rotation.z=side===1?-.12:.12;
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(.55,.16,.38),mat(0xf6e6ad));lamp.position.set(side===1?-2.1:2.1,7.5,.05);pole.add(lamp);
+   }else{
+    box(pole,[2.3,.12,.12],0x4a4037,[0,6.7,0]);
+    for(let k=-1;k<=1;k++)box(pole,[.07,.38,.07],0x2e3336,[k*.9,6.95,0]);
+   }
+   pole.position.set(side*(selectedRoute==='nairobi'?7.2:15),0,z);addProp(pole);
   }
-  for(let i=0;i<5;i++){
-   const z=-i*43-25, shelter=new THREE.Group();
-   box(shelter,[3.6,.16,1.55],0x263c43,[0,2.35,0]);
-   for(let x of [-1.55,1.55])for(let zz of [-.62,.62])box(shelter,[.12,2.3,.12],0xb2a48b,[x,1.15,zz]);
-   box(shelter,[3.15,.08,.08],0xffd12b,[0,1.1,.72]);
-   const board=document.createElement('canvas');board.width=512;board.height=128;const bctx=board.getContext('2d');bctx.fillStyle='#092b37';bctx.fillRect(0,0,512,128);bctx.fillStyle='#ffd12b';bctx.font='900 54px sans-serif';bctx.textAlign='center';bctx.fillText(selectedRoute==='nairobi'?'MATATU STAGE':'SCENIC STOP',256,82);
-   const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.55),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(board)}));sign.position.set(0,1.65,.8);shelter.add(sign);
-   shelter.position.set(side*(selectedRoute==='nairobi'?9.5:10.5),0,z);scene.add(shelter);routeProps.push(shelter);
+  for(let i=0;i<4;i++){
+   const z=-i*67-38,stop=new THREE.Group();
+   box(stop,[3.5,.16,1.6],0x263c43,[0,2.35,0]);
+   for(let x of [-1.55,1.55])for(let zz of [-.62,.62])box(stop,[.12,2.3,.12],0xb2a48b,[x,1.15,zz]);
+   box(stop,[3.15,.08,.08],0xffd12b,[0,1.1,.72]);
+   const title=selectedRoute==='nairobi'?'MATATU STAGE':selectedRoute==='rift'?'VIEW POINT':'FOREST GATE';
+   const board=new THREE.Mesh(new THREE.PlaneGeometry(2.7,.62),new THREE.MeshBasicMaterial({map:signTexture(title,'MA3 KENYA')}));board.position.set(0,1.7,.82);stop.add(board);
+   stop.position.set(side*(selectedRoute==='nairobi'?9.1:10.2),0,z);addProp(stop);
   }
   if(selectedRoute!=='nairobi'){
-   for(let i=0;i<10;i++){
-    const rail=new THREE.Group(),z=-i*22-8;
-    box(rail,[.12,.16,20],0xb5b9b5,[0,.85,0]);
+   for(let i=0;i<11;i++){
+    const rail=new THREE.Group();
+    box(rail,[.12,.16,19],0xb5b9b5,[0,.85,0]);
     for(let k=-9;k<=9;k+=3)box(rail,[.12,1.1,.12],0x727c7a,[0,.42,k]);
-    rail.position.set(side*6.7,0,z);scene.add(rail);routeProps.push(rail);
+    rail.position.set(side*6.7,0,-i*22-8);addProp(rail);
    }
   }
  }
+ // Roadside destination board with route-specific location text.
  const sign=new THREE.Group();
- box(sign,[5.5,1.15,.18],0x0b2732,[0,0,0]);
+ box(sign,[6.4,1.35,.22],0x0b2732,[0,0,0]);
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=220;const ctx=canvas.getContext('2d');
- ctx.fillStyle='#f7c843';ctx.font='900 76px sans-serif';ctx.textAlign='center';ctx.fillText(route.name,512,142);
- const tex=new THREE.CanvasTexture(canvas);const board=new THREE.Mesh(new THREE.PlaneGeometry(5.25,1),new THREE.MeshBasicMaterial({map:tex}));board.position.z=.105;sign.add(board);
- sign.position.set(0,5,-85);scene.add(sign);routeProps.push(sign);
+ ctx.fillStyle='#f7c843';ctx.font='900 70px sans-serif';ctx.textAlign='center';ctx.fillText(route.name,512,105);
+ ctx.fillStyle='#fff';ctx.font='bold 34px sans-serif';ctx.fillText(selectedRoute==='nairobi'?'CITY CENTRE • KENYA':selectedRoute==='rift'?'NAKURU • NAIVASHA HIGHWAY':'ABERDARE • CENTRAL KENYA',512,165);
+ const tex=new THREE.CanvasTexture(canvas),board=new THREE.Mesh(new THREE.PlaneGeometry(6.1,1.1),new THREE.MeshBasicMaterial({map:tex}));
+ board.position.z=.125;sign.add(board);sign.position.set(0,5.4,-85);addProp(sign);
 }
 document.getElementById('routeChoice')?.addEventListener('change',e=>selectedRoute=e.target.value);
 document.getElementById('liveryChoice')?.addEventListener('change',e=>{selectedLivery=e.target.value;});
