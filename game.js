@@ -12,6 +12,10 @@ document.addEventListener('click', event => {
 const mount=document.querySelector('#game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8eb6c7);scene.fog=new THREE.Fog(0x9db8b5,45,180);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,400);camera.position.set(0,5.6,12);camera.lookAt(0,1,-8);
+// Stage 2 camera system: chase, driver cockpit and bonnet viewpoints.
+let cameraMode='chase';
+function cycleCamera(){cameraMode=cameraMode==='chase'?'cockpit':cameraMode==='cockpit'?'bonnet':'chase';const b=document.querySelector('#cameraBtn');if(b)b.textContent='CAM: '+cameraMode.toUpperCase();}
+const cameraButton=document.querySelector('#cameraBtn');if(cameraButton)cameraButton.addEventListener('click',cycleCamera);
 const isLowEnd=/Android|iPhone|iPad/i.test(navigator.userAgent)||innerWidth<760;const renderer=new THREE.WebGLRenderer({antialias:!isLowEnd,powerPreference:'high-performance',alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,isLowEnd?1.15:1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!isLowEnd;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd9f0ff,0x45523a,2));const sun=new THREE.DirectionalLight(0xffedc7,2.3);sun.position.set(-15,25,12);sun.castShadow=!isLowEnd;if(!isLowEnd){sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.near=1;sun.shadow.camera.far=90;}scene.add(sun);
 const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
@@ -484,7 +488,7 @@ if(steeringControl&&touchWheel){
 }
 document.querySelectorAll('[data-steer]').forEach(b=>{let v=Number(b.dataset.steer);b.addEventListener('pointerdown',e=>{e.preventDefault();steer=v});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{if(steer===v)steer=0}))});
 function hold(id,set){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();set(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>set(false)))}hold('#gas',v=>gas=v);hold('#brake',v=>brake=v);
-addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))steer=-1;if(['ArrowRight','d','D'].includes(e.key))steer=1;if(['ArrowUp','w','W'].includes(e.key))gas=true;if(['ArrowDown','s','S'].includes(e.key))brake=true});addEventListener('keyup',e=>{if(['ArrowLeft','a','A','ArrowRight','d','D'].includes(e.key))steer=0;if(['ArrowUp','w','W'].includes(e.key))gas=false;if(['ArrowDown','s','S'].includes(e.key))brake=false});
+addEventListener('keydown',e=>{if((e.key==='c'||e.key==='C')&&!e.repeat)cycleCamera();if(['ArrowLeft','a','A'].includes(e.key))steer=-1;if(['ArrowRight','d','D'].includes(e.key))steer=1;if(['ArrowUp','w','W'].includes(e.key))gas=true;if(['ArrowDown','s','S'].includes(e.key))brake=true});addEventListener('keyup',e=>{if(['ArrowLeft','a','A','ArrowRight','d','D'].includes(e.key))steer=0;if(['ArrowUp','w','W'].includes(e.key))gas=false;if(['ArrowDown','s','S'].includes(e.key))brake=false});
 const clock=new THREE.Clock();
 let hudTick=0;
 function loop(){
@@ -529,9 +533,19 @@ function loop(){
   const suspensionTarget=jumpTime>0?Math.sin((1.05-jumpTime)/1.05*Math.PI)*2.35:0;
   van.position.y=THREE.MathUtils.lerp(van.position.y,suspensionTarget,dt*(jumpTime>0?10:7));
   for(const wheel of rollingWheels)wheel.rotation.x-=speed*dt*.105;
-  camera.position.x=THREE.MathUtils.lerp(camera.position.x,van.position.x*.32+heading*.5,dt*2.4);
-  camera.position.y=THREE.MathUtils.lerp(camera.position.y,5.6+Math.max(0,van.position.y)*.22,dt*2);
-  camera.lookAt(van.position.x*.18,1.05,-8);
+  if(cameraMode==='chase'){
+   camera.position.x=THREE.MathUtils.lerp(camera.position.x,van.position.x*.32+heading*.5,dt*2.4);
+   camera.position.y=THREE.MathUtils.lerp(camera.position.y,5.6+Math.max(0,van.position.y)*.22,dt*2);
+   camera.position.z=THREE.MathUtils.lerp(camera.position.z,12,dt*2.4);
+   camera.lookAt(van.position.x*.18,1.05,-8);
+  }else{
+   van.updateMatrixWorld();
+   const cockpit=cameraMode==='cockpit';
+   const localEye=new THREE.Vector3(0,cockpit?1.62:1.22,cockpit?-.18:1.12).applyMatrix4(van.matrixWorld);
+   const localLook=new THREE.Vector3(0,cockpit?1.48:1.2,-18).applyMatrix4(van.matrixWorld);
+   camera.position.lerp(localEye,Math.min(1,dt*7));
+   camera.lookAt(localLook);
+  }
   for(const d of dashes){d.position.z+=speed*dt*.8;if(d.position.z>12)d.position.z=-238;}
   for(const prop of routeProps){prop.position.z+=speed*dt*.8;if(prop.position.z>18)prop.position.z=-225-Math.random()*18;}
   for(const tree of treeObjects){tree.position.z+=speed*dt*.8;if(tree.position.z>18){tree.position.z=-225-Math.random()*20;tree.position.x=(Math.random()<.5?-1:1)*(9+Math.random()*13);}}
