@@ -19,7 +19,9 @@ var message_label: Label
 var objects: Array[Node3D] = []
 var distance := 0.0
 var coins := 0
-var speed := BASE_SPEED
+var speed := 0.0
+var throttle_input := 0.0
+var brake_input := 0.0
 var steer := 0.0
 var spawn_timer := 0.8
 var game_over := false
@@ -45,6 +47,8 @@ var nitro := 100.0
 var rolling_wheels: Array[Node3D] = []
 var lateral_velocity := 0.0
 var nitro_pressed := false
+var touch_throttle := false
+var touch_brake := false
 var camera_base_fov := 72.0
 
 func _ready() -> void:
@@ -57,42 +61,52 @@ func _ready() -> void:
 	_build_hud()
 
 func _physics_process(_delta: float) -> void:
-	if game_over or not is_instance_valid(player):
+	if not is_instance_valid(player):
 		return
-	# Apply steering and wheel steering in fixed physics ticks.
-	player.apply_central_force(Vector3(steer * 9200.0 - player.linear_velocity.x * 2200.0, 0.0, 0.0))
-	if player.position.x < -3.5 or player.position.x > 3.5:
-		player.position.x = clampf(player.position.x, -3.5, 3.5)
-		player.linear_velocity.x *= -0.18
+	if game_over:
+		player.engine_force = 0.0
+		player.brake = 1800.0
+		return
+	var boosting := (Input.is_key_pressed(KEY_SHIFT) or nitro_pressed) and nitro > 0.0
+	var engine_power := 17500.0 + float(engine_level) * 1600.0
+	if boosting:
+		engine_power *= 1.45
+	player.engine_force = -engine_power * throttle_input
+	player.brake = 2600.0 * brake_input
 	for child in player.get_children():
-		if child is VehicleWheel3D and child.use_as_steering:
-			child.steering = steer * 0.34
+		if child is VehicleWheel3D:
+			if child.use_as_steering:
+				child.steering = steer * 0.34
+			if child.use_as_traction:
+				child.engine_force = player.engine_force
+			child.brake = player.brake
+	# Gentle stability assistance; the wheel suspension still handles road contact.
+	player.angular_velocity.y = clampf(player.angular_velocity.y, -1.8, 1.8)
+
 
 func _process(delta: float) -> void:
 	if game_over:
 		return
-	var throttle := Input.get_action_strength("accelerate")
-	var braking := Input.get_action_strength("brake")
-	var top_speed := MAX_SPEED + engine_level * 4.0
+	var throttle := maxf(Input.get_action_strength("accelerate"), 1.0 if touch_throttle else 0.0)
+	var braking := maxf(Input.get_action_strength("brake"), 1.0 if touch_brake else 0.0)
 	var boosting := (Input.is_key_pressed(KEY_SHIFT) or nitro_pressed) and nitro > 0.0
+	throttle_input = throttle
+	brake_input = braking
 	if boosting:
 		nitro = maxf(0.0, nitro - 28.0 * delta)
-		speed = minf(speed + 34.0 * delta, top_speed + 18.0)
 	else:
 		nitro = minf(100.0, nitro + 8.0 * delta)
-		speed = clampf(speed + throttle * 18.0 * delta - braking * 25.0 * delta, 8.0, top_speed)
-	if throttle == 0.0 and braking == 0.0:
-		speed = move_toward(speed, BASE_SPEED, 3.0 * delta)
+	speed = player.linear_velocity.length() * 3.6
+	if player.linear_velocity.z < 0.0:
+		speed = -speed
+	speed = maxf(0.0, speed)
 
 	var direction := Input.get_action_strength("steer_right") - Input.get_action_strength("steer_left")
 	steer = direction if absf(direction) > 0.1 else steer
 	if absf(direction) < 0.1:
 		steer = move_toward(steer, 0.0, delta * 2.8)
 	var grip := 7.5 + tyre_level * 0.7
-	var steering_force := steer * (3.2 + speed * 0.105)
-	lateral_velocity = move_toward(lateral_velocity, steering_force, grip * delta)
-	if absf(steer) < 0.05:
-		lateral_velocity = move_toward(lateral_velocity, 0.0, grip * 1.35 * delta)
+	lateral_velocity = move_toward(lateral_velocity, steer * speed * 0.018, grip * delta)
 	player.rotation.z = lerpf(player.rotation.z, -steer * 0.10, delta * 2.0)
 
 	for wheel in rolling_wheels:
@@ -427,7 +441,11 @@ func _restart() -> void:
 	fuel = 100.0
 	coins = 0
 	nitro = 100.0
-	speed = BASE_SPEED
+	speed = 0.0
+	throttle_input = 0.0
+	brake_input = 0.0
+	touch_throttle = false
+	touch_brake = false
 	steer = 0
 	lateral_velocity = 0.0
 	nitro_pressed = false
@@ -436,6 +454,8 @@ func _restart() -> void:
 	player.position = Vector3(0, 0, 5)
 	player.rotation = Vector3.ZERO
 	player.linear_velocity = Vector3.ZERO
+	player.engine_force = 0.0
+	player.brake = 0.0
 	player.angular_velocity = Vector3.ZERO
 	message_label.text = "NEW RUN  •  " + route_name + "  •  KEEP YOUR EYES ON THE ROAD"
 	_update_market_text()
