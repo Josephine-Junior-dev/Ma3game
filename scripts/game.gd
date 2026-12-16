@@ -43,6 +43,9 @@ var engine_level := 0
 var tyre_level := 0
 var nitro := 100.0
 var rolling_wheels: Array[Node3D] = []
+var lateral_velocity := 0.0
+var nitro_pressed := false
+var camera_base_fov := 72.0
 
 func _ready() -> void:
 	rng.randomize()
@@ -59,7 +62,7 @@ func _process(delta: float) -> void:
 	var throttle := Input.get_action_strength("accelerate")
 	var braking := Input.get_action_strength("brake")
 	var top_speed := MAX_SPEED + engine_level * 4.0
-	var boosting := Input.is_key_pressed(KEY_SHIFT) and nitro > 0.0
+	var boosting := (Input.is_key_pressed(KEY_SHIFT) or nitro_pressed) and nitro > 0.0
 	if boosting:
 		nitro = maxf(0.0, nitro - 28.0 * delta)
 		speed = minf(speed + 34.0 * delta, top_speed + 18.0)
@@ -73,8 +76,14 @@ func _process(delta: float) -> void:
 	steer = direction if absf(direction) > 0.1 else steer
 	if absf(direction) < 0.1:
 		steer = move_toward(steer, 0.0, delta * 2.8)
-	player.position.x = clampf(player.position.x + steer * (5.0 + tyre_level * 0.8) * delta, -3.5, 3.5)
-	player.rotation.z = lerpf(player.rotation.z, -steer * 0.12, delta * 5.0)
+	var grip := 7.5 + tyre_level * 0.7
+	var steering_force := steer * (3.2 + speed * 0.105)
+	lateral_velocity = move_toward(lateral_velocity, steering_force, grip * delta)
+	if absf(steer) < 0.05:
+		lateral_velocity = move_toward(lateral_velocity, 0.0, grip * 1.35 * delta)
+	player.position.x = clampf(player.position.x + lateral_velocity * delta, -3.5, 3.5)
+	player.rotation.z = lerpf(player.rotation.z, -steer * 0.16 - lateral_velocity * 0.012, delta * 4.5)
+	player.rotation.y = lerpf(player.rotation.y, -lateral_velocity * 0.012, delta * 3.0)
 
 	for wheel in rolling_wheels:\n\t\twheel.rotate_x(speed * delta * 0.11)\n\tvar movement := speed * delta\n	distance += movement
 	best_distance = maxf(best_distance, distance)
@@ -107,6 +116,7 @@ func _process(delta: float) -> void:
 		message_label.text = "ROUTE COMPLETE! KSh %d bonus. Next: %s" % [route_reward - 500, route_name]
 		_update_market_text()
 	camera.position.x = lerpf(camera.position.x, player.position.x * 0.22, delta * 2.5)
+	camera.fov = lerpf(camera.fov, camera_base_fov + (8.0 if boosting else clampf((speed - BASE_SPEED) * 0.12, 0.0, 5.0)), delta * 2.0)
 	score_label.text = "DISTANCE  %d m" % int(distance)
 	coin_label.text = "COINS  %d   •   CASH KSh %d" % [coins, cash]
 	speed_label.text = "SPEED %d  •  FUEL %.0f%%  •  NITRO %.0f%%" % [int(speed), fuel, nitro]
@@ -305,7 +315,8 @@ func _build_hud() -> void:
 	var right := _new_button("RIGHT ▶")
 	var gas := _new_button("ACCELERATE")
 	var brake := _new_button("BRAKE")
-	for button in [left, right, gas, brake]:
+	var boost := _new_button("⚡ NITRO")
+	for button in [left, right, gas, brake, boost]:
 		controls.add_child(button)
 	left.button_down.connect(func(): steer = -1.0)
 	left.button_up.connect(func(): steer = 0.0)
@@ -313,6 +324,8 @@ func _build_hud() -> void:
 	right.button_up.connect(func(): steer = 0.0)
 	gas.button_down.connect(func(): speed = minf(speed + 7.0, MAX_SPEED))
 	brake.button_down.connect(func(): speed = maxf(speed - 9.0, 8.0))
+	boost.button_down.connect(func(): nitro_pressed = true)
+	boost.button_up.connect(func(): nitro_pressed = false)
 	var restart := Button.new()
 	restart.text = "RESTART"
 	restart.position = Vector2(18, 88)
@@ -371,6 +384,8 @@ func _restart() -> void:
 	nitro = 100.0
 	speed = BASE_SPEED
 	steer = 0
+	lateral_velocity = 0.0
+	nitro_pressed = false
 	spawn_timer = 0.8
 	game_over = false
 	player.position = Vector3(0, 0, 5)
