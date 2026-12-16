@@ -80,7 +80,6 @@ func _physics_process(_delta: float) -> void:
 		if child is VehicleWheel3D:
 			if child.use_as_steering:
 				child.steering = steer * 0.34
-			child.brake = player.brake
 	# Gentle stability assistance; the wheel suspension still handles road contact.
 	player.angular_velocity.y = clampf(player.angular_velocity.y, -1.8, 1.8)
 
@@ -109,7 +108,7 @@ func _process(delta: float) -> void:
 
 	for wheel in rolling_wheels:
 		wheel.rotate_x(speed * delta * 0.11)
-	var movement := speed * delta
+	var movement := speed / 3.6 * delta
 	distance += movement
 	player.position.x = clampf(player.position.x, -4.0, 4.0)
 	best_distance = maxf(best_distance, distance)
@@ -146,6 +145,8 @@ func _process(delta: float) -> void:
 		message_label.text = "ROUTE COMPLETE! KSh %d bonus. Next: %s" % [route_reward - 500, route_name]
 		_update_market_text()
 	camera.position.x = lerpf(camera.position.x, player.position.x * 0.22, delta * 2.5)
+	camera.position.z = lerpf(camera.position.z, player.position.z + 12.0, delta * 4.0)
+	camera.position.y = lerpf(camera.position.y, player.position.y + 5.0, delta * 3.0)
 	camera.position.z = lerpf(camera.position.z, player.position.z + 7.0, delta * 3.0)
 	camera.fov = lerpf(camera.fov, camera_base_fov + (8.0 if boosting else clampf((speed - BASE_SPEED) * 0.12, 0.0, 5.0)), delta * 2.0)
 	score_label.text = "DISTANCE  %d m" % int(distance)
