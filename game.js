@@ -198,6 +198,43 @@ for(let x of [-.78,.78]){
  const glow=new THREE.PointLight(0xcdeeff,.65,13);glow.position.set(x,.96,2.3);van.add(glow);
 }
 
+
+// Load the creator-supplied Kenyan Bus/Nganya GLB scene. Procedural vehicle remains
+// a safe fallback until the complete scene.gltf + scene.bin pair is present.
+let importedNganya=null;
+async function loadCreatorNganya(){
+ try{
+  const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
+  const loader=new GLTFLoader();
+  const gltf=await loader.loadAsync('./assets/kenyan-bus/scene.gltf');
+  const source=gltf.scene;
+  const vehicleRoot=new THREE.Group();
+  vehicleRoot.rotation.x=-Math.PI/2;
+  vehicleRoot.add(source);
+  vehicleRoot.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(vehicleRoot);
+  const size=bounds.getSize(new THREE.Vector3());
+  const target=new THREE.Vector3(2.05,1.85,4.55);
+  vehicleRoot.scale.set(target.x/Math.max(size.x,.001),target.y/Math.max(size.y,.001),target.z/Math.max(size.z,.001));
+  vehicleRoot.updateMatrixWorld(true);
+  const fitted=new THREE.Box3().setFromObject(vehicleRoot);
+  const center=fitted.getCenter(new THREE.Vector3());
+  vehicleRoot.position.set(-center.x,-fitted.min.y,-center.z);
+  source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;}}});
+  // Preserve the creator's separate tyre meshes for speed-linked wheel motion.
+  const tyreNodes=[];
+  source.traverse(o=>{if(/tyre/i.test(o.name)&&o.children.length===0)tyreNodes.push(o)});
+  if(tyreNodes.length>=4){rollingWheels.length=0;tyreNodes.slice(0,4).forEach(o=>rollingWheels.push(o));}
+  van.children.forEach(o=>{o.visible=false;});
+  van.add(vehicleRoot);
+  importedNganya=vehicleRoot;
+  console.info('Creator Kenyan Bus/Nganya model loaded', {meshes:tyreNodes.length,dimensions:size.toArray()});
+ }catch(error){
+  console.warn('Creator Nganya asset unavailable; keeping the playable fallback vehicle.',error);
+ }
+}
+loadCreatorNganya();
+
 const traffic=[],coins=[];
 
 // MA3 career progression: saved locally on this device, with no real-money economy.
