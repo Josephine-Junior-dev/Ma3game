@@ -56,6 +56,18 @@ func _ready() -> void:
 	_build_camera()
 	_build_hud()
 
+func _physics_process(_delta: float) -> void:
+	if game_over or not is_instance_valid(player):
+		return
+	# Apply steering and wheel steering in fixed physics ticks.
+	player.apply_central_force(Vector3(steer * 9200.0 - player.linear_velocity.x * 2200.0, 0.0, 0.0))
+	if player.position.x < -3.5 or player.position.x > 3.5:
+		player.position.x = clampf(player.position.x, -3.5, 3.5)
+		player.linear_velocity.x *= -0.18
+	for child in player.get_children():
+		if child is VehicleWheel3D and child.use_as_steering:
+			child.steering = steer * 0.34
+
 func _process(delta: float) -> void:
 	if game_over:
 		return
@@ -81,13 +93,6 @@ func _process(delta: float) -> void:
 	lateral_velocity = move_toward(lateral_velocity, steering_force, grip * delta)
 	if absf(steer) < 0.05:
 		lateral_velocity = move_toward(lateral_velocity, 0.0, grip * 1.35 * delta)
-	player.apply_central_force(Vector3(steer * 9200.0 - player.linear_velocity.x * 2200.0, 0.0, 0.0))
-	if player.position.x < -3.5 or player.position.x > 3.5:
-		player.position.x = clampf(player.position.x, -3.5, 3.5)
-		player.linear_velocity.x *= -0.18
-	for child in player.get_children():
-		if child is VehicleWheel3D and child.use_as_steering:
-			child.steering = steer * 0.34
 	player.rotation.z = lerpf(player.rotation.z, -steer * 0.10, delta * 2.0)
 
 	for wheel in rolling_wheels:
