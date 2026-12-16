@@ -218,6 +218,17 @@ async function loadCreatorNganya(){
   const gltf=await loader.loadAsync(assetUrl);
   if(!gltf.scene) throw new Error('The glTF file loaded but contains no scene.');
   const source=gltf.scene;
+  // The Sketchfab export contains several detached Plane/Circle helper meshes
+  // far away from the bus. They are not part of the vehicle body; including
+  // them makes the model bounds enormous and shrinks the actual bus to a dot.
+  // Remove those stray export objects before measuring or displaying the bus.
+  const strayExportObjects=[];
+  source.children.slice().forEach(child=>{
+   if(/^(Plane(\\.|$)|Circle$)/i.test(child.name||'')){
+    source.remove(child);
+    strayExportObjects.push(child.name||'unnamed helper');
+   }
+  });
   const vehicleRoot=new THREE.Group();
   // IMPORTANT: the glTF's top-level Sketchfab node ALREADY converts the
   // exported FBX axes into Three.js Y-up coordinates. Do not rotate it again:
@@ -256,7 +267,7 @@ async function loadCreatorNganya(){
    tyreNodes.slice(0,4).forEach(o=>rollingWheels.push(o));
   }
   van.userData.usesImportedNganya=true;
-  console.info('REAL KENYAN NGANYA LOADED', {url:assetUrl,tyres:tyreNodes.length,dimensions:size.toArray()});
+  console.info('REAL KENYAN NGANYA LOADED', {url:assetUrl,tyres:tyreNodes.length,dimensions:size.toArray(),removedExportHelpers:strayExportObjects});
   window.dispatchEvent(new CustomEvent('ma3:nganya-loaded',{detail:{tyres:tyreNodes.length,dimensions:size.toArray()}}));
  }catch(error){
   console.error('REAL NGANYA MODEL FAILED TO LOAD:',assetUrl,error);
