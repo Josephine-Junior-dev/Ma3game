@@ -9,7 +9,7 @@ const BASE_SPEED := 23.0
 const MAX_SPEED := 42.0
 
 var rng := RandomNumberGenerator.new()
-var player: Node3D
+var player: VehicleBody3D
 var camera: Camera3D
 var hud: CanvasLayer
 var score_label: Label
@@ -81,9 +81,14 @@ func _process(delta: float) -> void:
 	lateral_velocity = move_toward(lateral_velocity, steering_force, grip * delta)
 	if absf(steer) < 0.05:
 		lateral_velocity = move_toward(lateral_velocity, 0.0, grip * 1.35 * delta)
-	player.position.x = clampf(player.position.x + lateral_velocity * delta, -3.5, 3.5)
-	player.rotation.z = lerpf(player.rotation.z, -steer * 0.16 - lateral_velocity * 0.012, delta * 4.5)
-	player.rotation.y = lerpf(player.rotation.y, -lateral_velocity * 0.012, delta * 3.0)
+	player.apply_central_force(Vector3(steer * 9200.0 - player.linear_velocity.x * 2200.0, 0.0, 0.0))
+	if player.position.x < -3.5 or player.position.x > 3.5:
+		player.position.x = clampf(player.position.x, -3.5, 3.5)
+		player.linear_velocity.x *= -0.18
+	for child in player.get_children():
+		if child is VehicleWheel3D and child.use_as_steering:
+			child.steering = steer * 0.34
+	player.rotation.z = lerpf(player.rotation.z, -steer * 0.10, delta * 2.0)
 
 	for wheel in rolling_wheels:
 		wheel.rotate_x(speed * delta * 0.11)
@@ -149,6 +154,15 @@ func _build_environment() -> void:
 
 func _build_roadside() -> void:
 	_box(self, Vector3(0, -0.3, -40), Vector3(10, 0.6, 110), Color("#30343a"))
+	var road_body := StaticBody3D.new()
+	road_body.name = "RoadCollisionSurface"
+	var road_collision := CollisionShape3D.new()
+	var road_shape := BoxShape3D.new()
+	road_shape.size = Vector3(10, 0.6, 110)
+	road_collision.shape = road_shape
+	road_collision.position = Vector3(0, -0.3, -40)
+	road_body.add_child(road_collision)
+	add_child(road_body)
 	_box(self, Vector3(-5.6, -0.3, -40), Vector3(1.2, 0.6, 110), Color("#8a7655"))
 	_box(self, Vector3(5.6, -0.3, -40), Vector3(1.2, 0.6, 110), Color("#8a7655"))
 	for x in [-1.7, 1.7]:
@@ -168,9 +182,19 @@ func _build_roadside() -> void:
 			_box(self, Vector3(float(side) * 5.1, 0.65, float(z)), Vector3(0.13, 1.3, 0.13), Color("#eee8d5"))
 
 func _build_player() -> void:
-	player = Node3D.new()
+	player = VehicleBody3D.new()
+	player.name = "PlayerNganyaPhysics"
+	player.mass = 2600.0
 	player.position = Vector3(0, 0, 5)
+	player.linear_damp = 1.8
+	player.angular_damp = 3.5
 	add_child(player)
+	var chassis_collision := CollisionShape3D.new()
+	var chassis_shape := BoxShape3D.new()
+	chassis_shape.size = Vector3(2.05, 1.25, 4.25)
+	chassis_collision.shape = chassis_shape
+	chassis_collision.position = Vector3(0, 1.05, 0)
+	player.add_child(chassis_collision)
 
 	# Long Kenyan matatu body, bumpers, lower skirts and roofline.
 	_box(player, Vector3(0, 1.05, 0), Vector3(2.12, 1.38, 4.35), Color("#5b176f"))
@@ -265,6 +289,19 @@ func _build_player() -> void:
 			var hub := _sphere(0.13, Color("#f4bd28"))
 			hub.position.x = side * 0.14
 			wheel.add_child(hub)
+			var suspension_wheel := VehicleWheel3D.new()
+			suspension_wheel.name = ("Front" if z > 0.0 else "Rear") + ("Left" if side < 0.0 else "Right") + "Suspension"
+			suspension_wheel.position = Vector3(side * 1.02, 0.48, z)
+			suspension_wheel.wheel_radius = 0.43
+			suspension_wheel.wheel_rest_length = 0.18
+			suspension_wheel.suspension_travel = 0.16
+			suspension_wheel.suspension_stiffness = 28.0
+			suspension_wheel.damping_compression = 4.2
+			suspension_wheel.damping_relaxation = 5.0
+			suspension_wheel.friction_slip = 3.2
+			suspension_wheel.use_as_traction = z < 0.0
+			suspension_wheel.use_as_steering = z > 0.0
+			player.add_child(suspension_wheel)
 
 	var nameplate := Label3D.new()
 	nameplate.text = "MA3 KENYA  •  254"
@@ -393,6 +430,8 @@ func _restart() -> void:
 	game_over = false
 	player.position = Vector3(0, 0, 5)
 	player.rotation = Vector3.ZERO
+	player.linear_velocity = Vector3.ZERO
+	player.angular_velocity = Vector3.ZERO
 	message_label.text = "NEW RUN  •  " + route_name + "  •  KEEP YOUR EYES ON THE ROAD"
 	_update_market_text()
 
