@@ -219,7 +219,7 @@ function refreshCareerMenu(){
 }
 function applyLivery(){
  const colour=liveries[selectedLivery]||liveries.purple;
- van.traverse(o=>{if(o.isMesh&&o.material?.color&&o.material.color.getHex()===0x7a16a8)o.material.color.setHex(colour);});
+ van.traverse(o=>{if(o.isMesh&&o.material?.color){const old=o.material.color.getHex();if(old===0x7a16a8||Object.values(liveries).includes(old))o.material.color.setHex(colour);}});
 }
 function clearRouteProps(){routeProps.forEach(o=>scene.remove(o));routeProps=[];}
 function buildRoute(){
