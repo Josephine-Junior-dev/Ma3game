@@ -44,3 +44,10 @@
 @media(max-width:700px){.pause-btn{padding:7px 8px;font-size:9px}.stats{align-items:center}}
 
 .global-board{margin:14px 0;padding:14px;border:1px solid #35d6e766;border-radius:14px;background:#071923cc;text-align:left}.board-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#ffd34c;font-size:13px}.board-head button{padding:7px 10px;font-size:10px}.global-board p{font-size:11px;color:#a9c5d0;line-height:1.4}.global-board input{width:100%;box-sizing:border-box;margin-top:6px;padding:11px;border-radius:9px;border:1px solid #4a7380;background:#0d2633;color:white}.global-board ol{padding-left:25px;margin:10px 0 0}.global-board li{padding:8px 5px;border-bottom:1px solid #ffffff18;font-size:11px;color:#eaf8ff}.global-board li span{display:block;color:#9ab5c0;margin-top:3px;font-size:10px}
+
+/* Mobile menu visibility fix: let the full start screen scroll on short screens. */
+.overlay{display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:16px 12px 32px;}
+.card{flex:0 0 auto;margin:auto;width:min(480px,94vw);}
+#start .card{padding-bottom:30px;}
+#startBtn{display:block!important;visibility:visible!important;opacity:1!important;position:relative;z-index:6;min-height:58px;margin:18px 0 12px;}
+@media(max-height:850px){.overlay{align-items:flex-start}.card{margin:8px auto 24px;padding:20px;}}
