@@ -218,15 +218,20 @@ async function loadCreatorNganya(){
   const gltf=await loader.loadAsync(assetUrl);
   if(!gltf.scene) throw new Error('The glTF file loaded but contains no scene.');
   const source=gltf.scene;
-  // The Sketchfab export contains several detached Plane/Circle helper meshes
-  // far away from the bus. They are not part of the vehicle body; including
-  // them makes the model bounds enormous and shrinks the actual bus to a dot.
-  // Remove those stray export objects before measuring or displaying the bus.
+  // The Sketchfab export contains detached helper meshes nested under
+  // RootNode (not direct children of the scene). Remove them from their
+  // actual parents before measuring the vehicle, or the bus becomes tiny.
   const strayExportObjects=[];
-  source.children.slice().forEach(child=>{
-   if(/^(Plane(\\.|$)|Circle$)/i.test(child.name||'')){
-    source.remove(child);
-    strayExportObjects.push(child.name||'unnamed helper');
+  const helperMeshes=[];
+  source.traverse(o=>{
+   if(o!==source && /^(Plane(?:\\.|$)|Circle$)/i.test(o.name||'')){
+    helperMeshes.push(o);
+   }
+  });
+  helperMeshes.forEach(o=>{
+   if(o.parent){
+    strayExportObjects.push(o.name||'unnamed helper');
+    o.parent.remove(o);
    }
   });
   const vehicleRoot=new THREE.Group();
