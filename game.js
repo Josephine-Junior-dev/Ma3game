@@ -209,86 +209,99 @@ let importedNganya=null;
 async function loadCreatorNganya(){
  const assetUrl=new URL('./assets/kenyan-bus/scene.gltf',import.meta.url).href;
  try{
-  // The import map in index.html makes GLTFLoader use the exact same Three.js
-  // module instance as the game. Without it, its bare "three" import can fail
-  // in browsers and silently leave the procedural van on screen.
   const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
   const loader=new GLTFLoader();
   loader.setCrossOrigin('anonymous');
   const gltf=await loader.loadAsync(assetUrl);
   if(!gltf.scene) throw new Error('The glTF file loaded but contains no scene.');
   const source=gltf.scene;
-  // The Sketchfab export contains detached helper meshes nested under
-  // RootNode (not direct children of the scene). Remove them from their
-  // actual parents before measuring the vehicle, or the bus becomes tiny.
-  const strayExportObjects=[];
-  const helperMeshes=[];
+  // Remove detached Sketchfab export helpers wherever they occur in the hierarchy.
+  const helpers=[];
   source.traverse(o=>{
-   if(o!==source && /^(Plane(?:\.|$)|Circle$)/i.test(o.name||'')){
-    helperMeshes.push(o);
-   }
+   if(o!==source && /^(Plane(?:\\.|$)|Circle$)/i.test(o.name||'')) helpers.push(o);
   });
-  helperMeshes.forEach(o=>{
-   if(o.parent){
-    strayExportObjects.push(o.name||'unnamed helper');
-    o.parent.remove(o);
-   }
-  });
+  helpers.forEach(o=>o.parent?.remove(o));
+
   const vehicleRoot=new THREE.Group();
-  // IMPORTANT: the glTF's top-level Sketchfab node ALREADY converts the
-  // exported FBX axes into Three.js Y-up coordinates. Do not rotate it again:
-  // the previous extra -90 degree rotation tipped the bus onto the wrong axis.
   vehicleRoot.add(source);
   vehicleRoot.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(vehicleRoot);
-  const size=bounds.getSize(new THREE.Vector3());
-  if(!Number.isFinite(size.x+size.y+size.z)||size.x<0.01||size.y<0.01||size.z<0.01){
+  let bounds=new THREE.Box3().setFromObject(vehicleRoot);
+  let size=bounds.getSize(new THREE.Vector3());
+  if(!Number.isFinite(size.x+size.y+size.z)||size.x<.01||size.y<.01||size.z<.01){
    throw new Error('Nganya model has invalid dimensions: '+size.toArray().join(','));
   }
-  // Preserve the creator's original proportions. Fit by length only; never
-  // stretch X, Y and Z independently. The bus length is along the game's Z axis.
-  const targetLength=4.55;
-  const uniformScale=targetLength/Math.max(size.z,size.x);
-  vehicleRoot.scale.setScalar(uniformScale);
+
+  // Make the longest horizontal dimension the vehicle's length (game Z axis).
+  // This avoids accidentally presenting a side-on or oversized imported model.
+  if(size.x>size.z){
+   source.rotation.y+=Math.PI/2;
+   vehicleRoot.updateMatrixWorld(true);
+   bounds.setFromObject(vehicleRoot);
+   size=bounds.getSize(new THREE.Vector3());
+  }
+
+  // Fit the complete vehicle inside the playable matatu envelope while keeping
+  // the creator's proportions. Never scale the three axes independently.
+  const target={length:3.82,width:2.12,height:2.34};
+  const scale=Math.min(target.length/size.z,target.width/size.x,target.height/size.y);
+  if(!Number.isFinite(scale)||scale<=0) throw new Error('Unable to calculate a safe Nganya model scale.');
+  vehicleRoot.scale.setScalar(scale);
   vehicleRoot.updateMatrixWorld(true);
-  const fitted=new THREE.Box3().setFromObject(vehicleRoot);
-  const center=fitted.getCenter(new THREE.Vector3());
-  vehicleRoot.position.set(-center.x,-fitted.min.y,-center.z);
+  bounds.setFromObject(vehicleRoot);
+  const center=bounds.getCenter(new THREE.Vector3());
+  vehicleRoot.position.set(-center.x,-bounds.min.y,-center.z);
+
+  // Finish the imported materials for a consistent, readable vehicle under
+  // both desktop and low-end Android lighting.
   source.traverse(o=>{
-   if(o.isMesh){
-    o.castShadow=true;o.receiveShadow=true;
-    if(o.material){
-     // Resolve labels from both mesh nodes and source materials: exports vary.
-     const originals=Array.isArray(o.material)?o.material:[o.material];
-     const finished=originals.map(original=>{
-      const m=original.clone();
-      const label=((o.name||'')+' '+(original.name||'')).toLowerCase();
-      if(/bus body|body_lights|lights_0|\bpaint\b|\bbody\b/.test(label)){
-       m.color.set(0x68109b);m.metalness=0.48;m.roughness=0.27;
-       if('clearcoat' in m){m.clearcoat=0.8;m.clearcoatRoughness=0.2;}
-      }else if(/window|glass|windscreen/.test(label)){
-       m.color.set(0x10283d);m.metalness=0.52;m.roughness=0.13;
-       m.transparent=false;m.opacity=1;
-      }else if(/head.?light|light|ligt/.test(label)){
-       m.color.set(0xe8f5ff);m.emissive.set(0x263c50);m.emissiveIntensity=0.55;
-       m.metalness=0.18;m.roughness=0.22;
-      }else if(/tyre|tire|rubber|black/.test(label)){
-       m.color.set(0x101116);m.roughness=0.92;m.metalness=0;
-      }else if(/chrome|metal|rim|grille/.test(label)){
-       m.color.set(0xb8c5d2);m.metalness=0.82;m.roughness=0.24;
-      }else if(/seat|interior|dashboard/.test(label)){
-       m.color.set(0x211b2b);m.roughness=0.72;
-      }
-      m.side=THREE.DoubleSide;m.needsUpdate=true;return m;
-     });
-     o.material=Array.isArray(o.material)?finished:finished[0];
+   if(!o.isMesh)return;
+   o.castShadow=true;
+   o.receiveShadow=true;
+   const originals=Array.isArray(o.material)?o.material:[o.material];
+   const finished=originals.map(original=>{
+    if(!original)return original;
+    const m=original.clone();
+    const label=((o.name||'')+' '+(original.name||'')).toLowerCase();
+    if(/bus body|body_lights|lights_0|\\bpaint\\b|\\bbody\\b/.test(label)){
+     m.color.set(0x68109b);
+     m.metalness=.38;
+     m.roughness=.3;
+     if('clearcoat' in m){m.clearcoat=.75;m.clearcoatRoughness=.24;}
+    }else if(/window|glass|windscreen/.test(label)){
+     m.color.set(0x18364d);
+     m.metalness=.32;
+     m.roughness=.2;
+     m.transparent=false;
+     m.opacity=1;
+    }else if(/head.?light|light|ligt/.test(label)){
+     m.color.set(0xe8f5ff);
+     m.emissive.set(0x8bbbd4);
+     m.emissiveIntensity=.28;
+     m.metalness=.12;
+     m.roughness=.24;
+    }else if(/tyre|tire|rubber|black/.test(label)){
+     m.color.set(0x101116);
+     m.roughness=.94;
+     m.metalness=0;
+    }else if(/chrome|metal|rim|grille/.test(label)){
+     m.color.set(0xb8c5d2);
+     m.metalness=.72;
+     m.roughness=.28;
+    }else if(/seat|interior|dashboard/.test(label)){
+     m.color.set(0x211b2b);
+     m.roughness=.76;
     }
-   }
+    m.side=THREE.DoubleSide;
+    m.needsUpdate=true;
+    return m;
+   });
+   o.material=Array.isArray(o.material)?finished:finished[0];
   });
+
+  // Find tyre meshes by their actual node names. Keep the original game wheels
+  // if the asset has no suitable four-wheel set rather than rotating random parts.
   const tyreNodes=[];
-  source.traverse(o=>{if(o.isMesh&&/tyre/i.test(o.name))tyreNodes.push(o)});
-  // Hide only the old procedural vehicle after the real model has loaded
-  // successfully. If loading fails, the playable fallback stays visible.
+  source.traverse(o=>{if(o.isMesh&&/tyre|tire/i.test(o.name||''))tyreNodes.push(o);});
   van.children.forEach(o=>{o.visible=false;});
   van.add(vehicleRoot);
   importedNganya=vehicleRoot;
@@ -297,15 +310,22 @@ async function loadCreatorNganya(){
    tyreNodes.slice(0,4).forEach(o=>rollingWheels.push(o));
   }
   van.userData.usesImportedNganya=true;
-  console.info('REAL KENYAN NGANYA LOADED', {url:assetUrl,tyres:tyreNodes.length,dimensions:size.toArray(),removedExportHelpers:strayExportObjects});
-  window.dispatchEvent(new CustomEvent('ma3:nganya-loaded',{detail:{tyres:tyreNodes.length,dimensions:size.toArray()}}));
+  const finalSize=bounds.getSize(new THREE.Vector3()).multiplyScalar(scale);
+  console.info('REAL KENYAN NGANYA LOADED',{
+   url:assetUrl,tyres:tyreNodes.length,
+   fittedDimensions:finalSize.toArray(),removedExportHelpers:helpers.length
+  });
+  window.dispatchEvent(new CustomEvent('ma3:nganya-loaded',{
+   detail:{tyres:tyreNodes.length,dimensions:finalSize.toArray()}
+  }));
  }catch(error){
   console.error('REAL NGANYA MODEL FAILED TO LOAD:',assetUrl,error);
   van.userData.usesImportedNganya=false;
-  window.dispatchEvent(new CustomEvent('ma3:nganya-load-failed',{detail:{url:assetUrl,message:String(error)}}));
+  window.dispatchEvent(new CustomEvent('ma3:nganya-load-failed',{
+   detail:{url:assetUrl,message:String(error)}
+  }));
  }
-}
-loadCreatorNganya();
+}loadCreatorNganya();
 
 const traffic=[],coins=[];
 
