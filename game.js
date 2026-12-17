@@ -224,7 +224,7 @@ async function loadCreatorNganya(){
   const strayExportObjects=[];
   const helperMeshes=[];
   source.traverse(o=>{
-   if(o!==source && /^(Plane(?:\\.|$)|Circle$)/i.test(o.name||'')){
+   if(o!==source && /^(Plane(?:\.|$)|Circle$)/i.test(o.name||'')){
     helperMeshes.push(o);
    }
   });
@@ -258,26 +258,30 @@ async function loadCreatorNganya(){
    if(o.isMesh){
     o.castShadow=true;o.receiveShadow=true;
     if(o.material){
-     // The supplied Sketchfab file has no image textures, so its main body
-     // otherwise renders plain white. Apply a proper Nganya paint finish and
-     // dark tinted passenger windows instead of leaving the bus unpainted.
-     if(/bus body_LIGHTS_0/i.test(o.name)){
-      o.material=o.material.clone();
-      o.material.color.set(0x7a16a8);
-      o.material.metalness=0.32;
-      o.material.roughness=0.3;
-     }else if(/bus body_window_0/i.test(o.name)){
-      o.material=o.material.clone();
-      o.material.color.set(0x10283d);
-      o.material.metalness=0.35;
-      o.material.roughness=0.18;
-     }else if(/HEAD LIGHTS_LIGT_0/i.test(o.name)){
-      o.material=o.material.clone();
-      o.material.color.set(0xe8f5ff);
-      o.material.emissive.set(0x263c50);
-      o.material.emissiveIntensity=0.35;
-     }
-     o.material.side=THREE.DoubleSide;o.material.needsUpdate=true;
+     // Resolve labels from both mesh nodes and source materials: exports vary.
+     const originals=Array.isArray(o.material)?o.material:[o.material];
+     const finished=originals.map(original=>{
+      const m=original.clone();
+      const label=((o.name||'')+' '+(original.name||'')).toLowerCase();
+      if(/bus body|body_lights|lights_0|\bpaint\b|\bbody\b/.test(label)){
+       m.color.set(0x68109b);m.metalness=0.48;m.roughness=0.27;
+       if('clearcoat' in m){m.clearcoat=0.8;m.clearcoatRoughness=0.2;}
+      }else if(/window|glass|windscreen/.test(label)){
+       m.color.set(0x10283d);m.metalness=0.52;m.roughness=0.13;
+       m.transparent=false;m.opacity=1;
+      }else if(/head.?light|light|ligt/.test(label)){
+       m.color.set(0xe8f5ff);m.emissive.set(0x263c50);m.emissiveIntensity=0.55;
+       m.metalness=0.18;m.roughness=0.22;
+      }else if(/tyre|tire|rubber|black/.test(label)){
+       m.color.set(0x101116);m.roughness=0.92;m.metalness=0;
+      }else if(/chrome|metal|rim|grille/.test(label)){
+       m.color.set(0xb8c5d2);m.metalness=0.82;m.roughness=0.24;
+      }else if(/seat|interior|dashboard/.test(label)){
+       m.color.set(0x211b2b);m.roughness=0.72;
+      }
+      m.side=THREE.DoubleSide;m.needsUpdate=true;return m;
+     });
+     o.material=Array.isArray(o.material)?finished:finished[0];
     }
    }
   });
