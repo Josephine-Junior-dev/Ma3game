@@ -19,13 +19,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Upload this run's Pages artifact
+      - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
-          name: ma3-pages-${{ github.run_id }}-${{ github.run_attempt }}
       - id: deployment
         name: Deploy this run's Pages artifact
         uses: actions/deploy-pages@v4
-        with:
-          artifact_name: ma3-pages-${{ github.run_id }}-${{ github.run_attempt }}
