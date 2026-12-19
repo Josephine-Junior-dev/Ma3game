@@ -19,6 +19,7 @@ try {
   const model = await page.evaluate(() => window.__MA3_NGANYA__);
   if (model.status !== 'loaded') throw new Error('Real Nganya failed to load: ' + model.message);
   if (model.tyres !== 4) throw new Error('Expected four real tyre meshes; found ' + model.tyres);
+  if (model.frontSteeringPivots !== 2) throw new Error('Expected two steerable front wheel pivots; found ' + model.frontSteeringPivots);
   const [width, height, length] = model.dimensions;
   if (Math.abs(width - 2.05) > 0.08 || Math.abs(height - 2.35) > 0.08 || Math.abs(length - 4.55) > 0.08) {
     throw new Error('Vehicle dimensions outside fitted minibus envelope: ' + model.dimensions.join(', '));
