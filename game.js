@@ -310,7 +310,7 @@ async function loadCreatorNganya(){
   }
   van.userData.usesImportedNganya=true;
   const finalSize=bounds.getSize(new THREE.Vector3());
-  window.__MA3_NGANYA__={status:'loaded',tyres:tyreNodes.length,dimensions:finalSize.toArray(),removedExportHelpers:helpers.length};
+  window.__MA3_NGANYA__={status:'loaded',tyres:tyreNodes.length,frontSteeringPivots:importedFrontWheelPivots.length,dimensions:finalSize.toArray(),removedExportHelpers:helpers.length};
   console.info('REAL KENYAN NGANYA LOADED',{
    url:assetUrl,tyres:tyreNodes.length,
    fittedDimensions:finalSize.toArray(),removedExportHelpers:helpers.length,
