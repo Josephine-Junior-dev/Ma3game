@@ -314,7 +314,8 @@ async function loadCreatorNganya(){
   console.info('REAL KENYAN NGANYA LOADED',{
    url:assetUrl,tyres:tyreNodes.length,
    fittedDimensions:finalSize.toArray(),removedExportHelpers:helpers.length,
-   frontSteeringPivots:importedFrontWheelPivots.length
+   frontSteeringPivots:importedFrontWheelPivots.length,
+   frontSteeringPivotsCount:importedFrontWheelPivots.length
   });
   window.dispatchEvent(new CustomEvent('ma3:nganya-loaded',{
    detail:{tyres:tyreNodes.length,dimensions:finalSize.toArray()}
@@ -492,6 +493,7 @@ function spawnTraffic(){
 function spawnCoin(){let m=new THREE.Mesh(new THREE.TorusGeometry(.48,.13,8,18),mat(0xffd33d,.3));m.position.set([-3,0,3][Math.floor(Math.random()*3)],1.25,-105);scene.add(m);coins.push(m)}
 let active=false,over=false,paused=false,speed=0,distance=0,steer=0,gas=false,brake=false,spawn=0,coinSpawn=3;
 let nitro=100,score=0,combo=0,comboTimer=0,jumpTime=0,policeAlert=0,police=null,policeSiren=null,shake=0;
+Object.defineProperty(window,'__MA3_DRIVE_STATE',{get:()=>({active,speed,steer,x:van.position.x,cameraMode,imported:!!importedNganya})});
 // Fixed-step-friendly arcade vehicle dynamics: throttle, braking, grip and lateral momentum.
 let lateralVelocity=0,heading=0,engineVelocity=20,policePressure=0,policeEscaped=0,routeTime=0;
 const ramps=[];
