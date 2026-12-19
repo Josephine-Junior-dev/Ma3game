@@ -218,7 +218,7 @@ async function loadCreatorNganya(){
   // Remove detached Sketchfab export helpers wherever they occur in the hierarchy.
   const helpers=[];
   source.traverse(o=>{
-   if(o!==source && /^(Plane(?:\\.|$)|Circle$)/i.test(o.name||'')) helpers.push(o);
+   if(o!==source && /^(Plane(?:\.|$)|Circle$)/i.test(o.name||'')) helpers.push(o);
   });
   helpers.forEach(o=>o.parent?.remove(o));
 
