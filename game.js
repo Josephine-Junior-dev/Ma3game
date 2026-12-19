@@ -172,6 +172,7 @@ const steeringRing=new THREE.Mesh(new THREE.TorusGeometry(.24,.035,10,32),mat(0x
 box(steering,[.06,.38,.045],0x9ca8b5,[0,0,0]);
 const steeringHub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.07,16),chrome);steeringHub.rotation.x=Math.PI/2;steeringHub.position.z=.015;steering.add(steeringHub);
 const frontWheelAssemblies=rollingWheels.filter((_,i)=>i%2===1);
+let importedFrontWheelPivots=[];
 // Driver and passenger seats with cushions, backs and headrests.
 function cabinSeat(x,z,colour=0x292532){
  const seat=new THREE.Group();seat.position.set(x,0,z);van.add(seat);
@@ -206,6 +207,7 @@ for(let x of [-.78,.78]){
 // Load the creator-supplied Kenyan Bus/Nganya GLB scene. Procedural vehicle remains
 // a safe fallback until the complete scene.gltf + scene.bin pair is present.
 let importedNganya=null;
+window.__MA3_NGANYA__={status:'loading'};
 async function loadCreatorNganya(){
  const assetUrl=new URL('./assets/kenyan-bus/scene.gltf',import.meta.url).href;
  try{
@@ -240,12 +242,12 @@ async function loadCreatorNganya(){
    size=bounds.getSize(new THREE.Vector3());
   }
 
-  // Fit the complete vehicle inside the playable matatu envelope while keeping
-  // the creator's proportions. Never scale the three axes independently.
-  const target={length:3.82,width:2.12,height:2.34};
-  const scale=Math.min(target.length/size.z,target.width/size.x,target.height/size.y);
-  if(!Number.isFinite(scale)||scale<=0) throw new Error('Unable to calculate a safe Nganya model scale.');
-  vehicleRoot.scale.setScalar(scale);
+  // Fit the imported asset to real minibus proportions. The source export is
+  // unusually narrow and low, so a measured XYZ fit prevents a car-like result.
+  const target={length:4.55,width:2.05,height:2.35};
+  const fitScale=new THREE.Vector3(target.width/size.x,target.height/size.y,target.length/size.z);
+  if(!Number.isFinite(fitScale.x+fitScale.y+fitScale.z)||fitScale.x<=0||fitScale.y<=0||fitScale.z<=0) throw new Error('Unable to calculate safe Nganya dimensions.');
+  vehicleRoot.scale.copy(fitScale);
   vehicleRoot.updateMatrixWorld(true);
   bounds.setFromObject(vehicleRoot);
   const center=bounds.getCenter(new THREE.Vector3());
@@ -262,27 +264,23 @@ async function loadCreatorNganya(){
     if(!original)return original;
     const m=original.clone();
     const label=((o.name||'')+' '+(original.name||'')).toLowerCase();
-    if(/bus body|body_lights|lights_0|\\bpaint\\b|\\bbody\\b/.test(label)){
-     m.color.set(0x68109b);
-     m.metalness=.38;
-     m.roughness=.3;
-     if('clearcoat' in m){m.clearcoat=.75;m.clearcoatRoughness=.24;}
+    if(/tyre|tire|rubber|black/.test(label)){
+     m.color.set(0x101116);m.roughness=.94;m.metalness=0;
     }else if(/window|glass|windscreen/.test(label)){
      m.color.set(0x18364d);
      m.metalness=.32;
      m.roughness=.2;
      m.transparent=false;
      m.opacity=1;
+    }else if(/bus body|body_lights|lights_0|\\bpaint\\b|\\bbody\\b/.test(label)){
+     m.color.set(0x68109b);m.metalness=.38;m.roughness=.3;
+     if('clearcoat' in m){m.clearcoat=.75;m.clearcoatRoughness=.24;}
     }else if(/head.?light|light|ligt/.test(label)){
      m.color.set(0xe8f5ff);
      m.emissive.set(0x8bbbd4);
      m.emissiveIntensity=.28;
      m.metalness=.12;
      m.roughness=.24;
-    }else if(/tyre|tire|rubber|black/.test(label)){
-     m.color.set(0x101116);
-     m.roughness=.94;
-     m.metalness=0;
     }else if(/chrome|metal|rim|grille/.test(label)){
      m.color.set(0xb8c5d2);
      m.metalness=.72;
@@ -308,12 +306,15 @@ async function loadCreatorNganya(){
   if(tyreNodes.length>=4){
    rollingWheels.length=0;
    tyreNodes.slice(0,4).forEach(o=>rollingWheels.push(o));
+   importedFrontWheelPivots=tyreNodes.filter(o=>/front/i.test(o.name||'')).map(o=>o.parent).filter(Boolean);
   }
   van.userData.usesImportedNganya=true;
-  const finalSize=bounds.getSize(new THREE.Vector3()).multiplyScalar(scale);
+  const finalSize=bounds.getSize(new THREE.Vector3());
+  window.__MA3_NGANYA__={status:'loaded',tyres:tyreNodes.length,dimensions:finalSize.toArray(),removedExportHelpers:helpers.length};
   console.info('REAL KENYAN NGANYA LOADED',{
    url:assetUrl,tyres:tyreNodes.length,
-   fittedDimensions:finalSize.toArray(),removedExportHelpers:helpers.length
+   fittedDimensions:finalSize.toArray(),removedExportHelpers:helpers.length,
+   frontSteeringPivots:importedFrontWheelPivots.length
   });
   window.dispatchEvent(new CustomEvent('ma3:nganya-loaded',{
    detail:{tyres:tyreNodes.length,dimensions:finalSize.toArray()}
@@ -321,6 +322,7 @@ async function loadCreatorNganya(){
  }catch(error){
   console.error('REAL NGANYA MODEL FAILED TO LOAD:',assetUrl,error);
   van.userData.usesImportedNganya=false;
+  window.__MA3_NGANYA__={status:'failed',message:String(error)};
   window.dispatchEvent(new CustomEvent('ma3:nganya-load-failed',{
    detail:{url:assetUrl,message:String(error)}
   }));
@@ -617,6 +619,7 @@ function loop(){
   van.rotation.y=THREE.MathUtils.lerp(van.rotation.y,heading,dt*4);
   steering.rotation.z=THREE.MathUtils.lerp(steering.rotation.z,-steer*.72,dt*9);
   for(const fw of frontWheelAssemblies)fw.rotation.y=THREE.MathUtils.lerp(fw.rotation.y,steer*.34,dt*8);
+   for(const fw of importedFrontWheelPivots)fw.rotation.z=THREE.MathUtils.lerp(fw.rotation.z,steer*.34,dt*8);
   // Suspension settles smoothly after jumps and road impacts.
   const suspensionTarget=jumpTime>0?Math.sin((1.05-jumpTime)/1.05*Math.PI)*2.35:0;
   van.position.y=THREE.MathUtils.lerp(van.position.y,suspensionTarget,dt*(jumpTime>0?10:7));
